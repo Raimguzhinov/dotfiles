@@ -115,6 +115,7 @@ let
 
   piExtensionDeps = {
     "@cortexkit/aft-pi" = "0.59.0";
+    "@dietrichgebert/ponytail" = "5.3.3";
     "@gotgenes/pi-permission-system" = "40.3.0";
     "@juicesharp/rpiv-todo" = "2.12.0";
     "pi-add-dir" = "1.3.1";
@@ -154,6 +155,10 @@ let
     "node_modules/@cortexkit/subc-client" = {
       version = "0.20.0";
       integrity = "sha512-nH0A6QFFYD/ac7cDfUX9fL9jRWK/XjKz84IDFlUu5Rq1cvqYML3l/iY9RduT0lLTMbvcnmawT9v9NqbxlDvE5w==";
+    };
+    "node_modules/@dietrichgebert/ponytail" = {
+      version = "5.3.3";
+      integrity = "sha512-Gq0ESMi1ZkcY+dvH1dyhOzR3+pYQ/LGW39E4dExcCzhaLe1AMPE43sPrW/JbEiaC986dUWeSzs97WfTABLkdDg==";
     };
     "node_modules/@ff-labs/fff-bin-linux-x64-gnu" = {
       version = "0.9.6";
@@ -351,7 +356,7 @@ let
           }
         );
       };
-      npmDepsHash = "sha256-4eq9dPUWM/5wYXpxoCVs6Xdev7b4iDcUkHP/ysqJ6Bk=";
+      npmDepsHash = "sha256-xl/47J3EmSzygvmzCT7oZvbVQmlkg8hJzUjTnwz0sOI=";
       npmFlags = [ "--legacy-peer-deps" ];
       dontNpmBuild = true;
 

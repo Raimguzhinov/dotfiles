@@ -171,30 +171,17 @@ in
                   apiKey = "local";
                   baseURL = "${config.programs.harness.localModelUrl}/v1";
                 };
-                models."ornith-ai/Ornith-1.5-35B-A3B" = {
-                  name = "Ornith 1.5 35B A3B";
+                models."mlabonne/gemma-3-4b-it-abliterated" = {
+                  name = "Gemma 3 4B Abliterated";
                   limit = {
-                    context = 65536;
-                    output = 8192;
+                    context = 8192;
+                    output = 4096;
                   };
                   body = {
-                    temperature = 0.6;
-                    top_k = 20;
+                    temperature = 1.0;
+                    top_k = 64;
                     top_p = 0.95;
                   };
-                  variants = [
-                    {
-                      id = "low";
-                      body.chat_template_kwargs = {
-                        enable_thinking = true;
-                        reasoning_effort = "low";
-                      };
-                    }
-                    {
-                      id = "off";
-                      body.chat_template_kwargs.enable_thinking = false;
-                    }
-                  ];
                 };
               };
             };

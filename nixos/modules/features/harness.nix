@@ -593,7 +593,7 @@
         ];
 
         # Наши скиллы, вне списка mattpocock/skills: skills их не трогает
-        home.file.".agents/skills/skills-faq/SKILL.md".source = ../../../skills/skills-faq/SKILL.md;
+        home.file.".agents/skills/skills-faq/SKILL.md".source = ../../../.agents/skills/skills-faq/SKILL.md;
 
         # Одна команда на каждый switch: обновляет скиллы и пересоздаёт
         # симлинки. pi и opencode читают store нативно, claude-code получает

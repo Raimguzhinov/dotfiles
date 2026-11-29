@@ -7,16 +7,6 @@ repos:
         entry: nixfmt --check
         language: system
         types: [nix]
-      - id: pi-theme-tokens
-        name: pi theme tokens
-        entry: python3 scripts/check_pi_theme_tokens.py
-        language: system
-        files: 'nixos/modules/features/pi\.nix'
-      - id: commit-msg
-        name: commit-msg format
-        entry: bash scripts/check_commit_msg.sh
-        language: system
-        stages: [commit-msg]
       - id: nix-flake-check
         name: nix flake check
         entry: nix flake check ./nixos

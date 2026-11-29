@@ -1,5 +1,4 @@
-.claude/*
-!.claude/skills
+.claude
 .idea
 .pi
 .tmux/resurrect
