@@ -103,7 +103,7 @@ in
               scale = 1.0;
               font_weight = "regular";
               capsule = true;
-              capsule_fill = "surface_variant";
+              capsule_fill = "surface_container";
               capsule_radius = 6.0;
               capsule_opacity = 0.85;
               reserve_space = true;
