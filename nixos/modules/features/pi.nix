@@ -42,7 +42,7 @@
 #   pi-lsp-extension  lsp_* (Python/pyright, Nix/nixd, TypeScript, Go/gopls, Rust/rust-analyzer)
 #   rpiv-todo         todo (план многошаговой работы)
 #   pi-herdr-subagents  subagent / subagent_resume / subagent_interrupt / subagents_list через herdr
-#   pi-add-dir, @gotgenes/pi-permission-system, pi-fff, pi-undo-redo
+#   pi-add-dir, @gotgenes/pi-permission-system, pi-fff, pi-undo-redo, pi-pomodoro
 #
 # Карта файла (секции в порядке следования)
 #   piExtensionDeps      npm-экстеншены и их версии
@@ -121,6 +121,7 @@ let
     "pi-fff" = "0.1.13";
     "pi-herdr-subagents" = "0.2.1";
     "pi-lsp-extension" = "1.4.0";
+    "pi-pomodoro" = "1.2.0";
     "pi-undo-redo" = "0.1.3";
   };
 
@@ -267,6 +268,10 @@ let
       version = "0.24.7";
       integrity = "sha512-CdC/TqVFbXqR+C51v38hv6wOPatKEUGxa39scAeFSm98wIhZxAYonhRQPSMmfZ2w7JDI0zQDdzdmgtNk06/krQ==";
     };
+    "node_modules/pi-pomodoro" = {
+      version = "1.2.0";
+      integrity = "sha512-5We0I+72PIQ0gWm19XpJyqsIJMbuJiORsmSlFvNcmPjbcSOCU6+uR99bBMAGjiUzhlQ3igrDJ6VitKcyBZIOjA==";
+    };
     "node_modules/pi-undo-redo" = {
       version = "0.1.3";
       integrity = "sha512-IV/4jSrh4YWMGj/bMIey1rmIHeRQgYDEYULwBDRtM+IT1pfWoIoy7u9BHHmrHknsuPT5DeYnlMx36CtKGuuEnA==";
@@ -355,7 +360,7 @@ let
           }
         );
       };
-      npmDepsHash = "sha256-xl/47J3EmSzygvmzCT7oZvbVQmlkg8hJzUjTnwz0sOI=";
+      npmDepsHash = "sha256-q6LKSCsegcMnk77B4wg7s/+Qu0GO3JWgKAPHMrzgw+A=";
       npmFlags = [ "--legacy-peer-deps" ];
       dontNpmBuild = true;
 
