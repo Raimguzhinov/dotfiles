@@ -28,6 +28,11 @@ nixos-rebuild build-vm --flake ~/dotfiles/nixos#raimguzhinov
   `nix eval --impure .#nixosConfigurations.raimguzhinov.config.<failing path>`.
   It evaluates the whole configuration, so expect several minutes
   (use `--json` to inspect lists and attrsets).
+- One generated file without a build: eval the config path to its
+  source derivation and read the store path — e.g.
+  `P=$(nix eval --impure --raw '.#nixosConfigurations.raimguzhinov.config.home-manager.users.dias.xdg.configFile."cortexkit/aft.jsonc".source.outPath') && cat "$P"`.
+  Cheaper than a build: rendering a config file does not drag in the
+  extension npm bundle.
 - `definition N-entry M ... is not of type ...` — M is the 1-based
   index of the bad element in an N-element list definition.
 - Long builds: `... 2>&1 | tee /tmp/build.log` so the output survives
