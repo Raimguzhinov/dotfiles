@@ -1215,7 +1215,7 @@ in
         const CFG = {
           alpha: 0.3,
           alphaDown: 0.6,
-          fastGap: 3,
+          fastGap: 3, // при таком разрыве small быстрее main — не ждём выдержки
           slowWallMs: 30_000,
           prefillTps: 1200,
           minTokens: 64,
@@ -1223,11 +1223,11 @@ in
           stableSamples: 2,
           freshMs: 15 * 60_000,
           manualMs: 60 * 60_000,
-          downBelow: [6, 25, 50],
-          upAtLeast: [8, 30, 60],
-          slowBelow: 8,
-          smallFactor: 1.5,
-          backAtLeast: 15,
+          downBelow: [6, 25], // ступени авто-уровня; high (3) сюда не входит — он только вручную
+          upAtLeast: [8, 30],
+          slowBelow: 25, // main медленнее — читать некомфортно
+          smallFactor: 1.5, // уход оправдан, только если small хотя бы в 1.5 раза быстрее
+          backAtLeast: 30, // возврат в main выше зоны дискомфорта: 25–30 держим small
           dwellMs: 30 * 60_000,
           headroom: 16_384,
         };
@@ -1329,7 +1329,7 @@ in
             return cap < cur ? cap : up > cur ? up : cur;
           };
 
-          const level = (now = Date.now()) => (manual && manualLeft(now) ? manual.level : (auto ?? 1));
+          const level = (now = Date.now()) => (manual && manualLeft(now) ? manual.level : Math.min(auto ?? 1, 2)); // автоматика не поднимается выше medium
 
           const row = (width: number, left: string, center: string, right: string): string => {
             const lw = visibleWidth(left);
@@ -1502,7 +1502,7 @@ in
             if (id === MAIN) lastMain = Date.now();
             if (id === MAIN && probe) {
               probe = false;
-              if (ewma < CFG.slowBelow) {
+              if (ewma < CFG.backAtLeast) {
                 pool = "small";
                 since = Date.now();
               }
