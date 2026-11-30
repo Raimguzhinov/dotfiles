@@ -35,8 +35,8 @@ Modules: `harness.nix`, `pi.nix`, `opencode.nix`, `claude.nix`, `herdr.nix`,
   `~/.pi/agent/models.json` (Protei = LiteLLM gateway: a minimal
   `curl <baseUrl>/chat/completions` with the key from `apiKey` tells an
   outage from a pi bug); routing stats in `~/.pi/agent/protei-auto.json`.
-  Gateway error text is the server's, not pi's: `strings` on the binary
-  finds only libc errno, the bundle is compressed.
+  pi's own runtime code is reachable: `strings -n 8 $(readlink -f $(which pi))`
+  dumps the embedded JS bundle — function bodies and string literals included.
  - User-level skills (every repo, every agent): declared inline in
    `harness.nix` (`home.file` with a raw string, see `skills-faq`), deployed
    to `~/.agents/skills` and linked into `~/.claude/skills` by
