@@ -37,6 +37,16 @@ Modules: `harness.nix`, `pi.nix`, `opencode.nix`, `claude.nix`, `herdr.nix`,
   outage from a pi bug); routing stats in `~/.pi/agent/protei-auto.json`.
   pi's own runtime code is reachable: `strings -n 8 $(readlink -f $(which pi))`
   dumps the embedded JS bundle — function bodies and string literals included.
+- protei-auto marks a provider failure without delta tokens as a broken
+  backend for `CFG.brokenMs`: sticky routing skips it, the pool inverts, and
+  the first `stop` clears the marker. `main` and `strict` are one backend
+  (same model id, same `baseUrl`), so one failure disqualifies both —
+  intended.
+- No shared system prompt (dec. 2026-12-01): agents run with stock prompts,
+  working rules live in the repo's AGENTS.md. Accepted package defaults, not
+  regressions: pi-pomodoro appends its `(REQUIRED)` block to every session's
+  system prompt and autostarts its timer; queue-steer's Alt+T lane toggle and
+  `app.thinking.cycle` share the key in different modes and do not collide.
  - User-level skills (every repo, every agent): declared inline in
    `harness.nix` (`home.file` with a raw string, see `skills-faq`), deployed
    to `~/.agents/skills` and linked into `~/.claude/skills` by

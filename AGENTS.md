@@ -18,10 +18,10 @@ coding-agent harness. Flake entry point: `nixos/flake.nix`.
   module. Prefix files that are not modules with `_` (`_disko.nix`).
 - A feature module exports `flake.nixosModules.<name>` or
   `flake.homeModules.<name>` and takes effect only once the host lists it:
-  nixosModules in `hosts/<host>/default.nix`, homeModules in the home-manager
-  imports of `hosts/<host>/configuration.nix`.
-- Hosts: `raimguzhinov` (`hosts/dell-xps-13-9320`, the current machine) and
-  `thinkpad-t495` (`hosts/lenovo-thinkpad-t495`).
+  nixosModules in `nixos/modules/hosts/<host>/default.nix`, homeModules in the
+  home-manager imports of `nixos/modules/hosts/<host>/configuration.nix`.
+- Hosts: `raimguzhinov` (`nixos/modules/hosts/dell-xps-13-9320`, the current
+  machine) and `thinkpad-t495` (`nixos/modules/hosts/lenovo-thinkpad-t495`).
 - Desktop packages go to `home.packages` of user `dias`.
   `environment.systemPackages` holds only what needs system-level polkit.
 - One `inherit` per line.
