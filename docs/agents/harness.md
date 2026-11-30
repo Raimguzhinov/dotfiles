@@ -28,6 +28,15 @@ Modules: `harness.nix`, `pi.nix`, `opencode.nix`, `claude.nix`, `herdr.nix`,
   github.com/earendil-works/pi. A `tool_call` block (docs/extensions.md) never
   runs the tool and its `reason` reaches the model as the error tool result
   (`packages/agent/src/agent-loop.ts`); the first blocking handler wins.
+- pi runtime errors: the session transcript is the log. A provider or
+  gateway failure lands as `errorMessage` on the assistant message in
+  `~/.pi/agent/sessions/<cwd-slug>/*.jsonl`; `~/.pi/agent/crashes.json`
+  holds uncaught exceptions only. Provider endpoints live in
+  `~/.pi/agent/models.json` (Protei = LiteLLM gateway: a minimal
+  `curl <baseUrl>/chat/completions` with the key from `apiKey` tells an
+  outage from a pi bug); routing stats in `~/.pi/agent/protei-auto.json`.
+  Gateway error text is the server's, not pi's: `strings` on the binary
+  finds only libc errno, the bundle is compressed.
  - User-level skills (every repo, every agent): declared inline in
    `harness.nix` (`home.file` with a raw string, see `skills-faq`), deployed
    to `~/.agents/skills` and linked into `~/.claude/skills` by

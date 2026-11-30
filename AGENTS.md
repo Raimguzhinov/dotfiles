@@ -5,9 +5,8 @@ coding-agent harness. Flake entry point: `nixos/flake.nix`.
 
 ## Git
 
-- Commit only when the user asks. The commit-msg hook
-  (`scripts/check_commit_msg.sh`) enforces English and the
-  `nixos: <file>: description` format.
+- Commit only when the user asks. Write messages in English,
+  `nixos: <file>: description`.
 - If GPG signing fails (no YubiKey or no PIN prompt), stop and ask the user to
   commit locally: signing needs the physical key.
 - Close an issue whose comment references a commit only after that commit is
@@ -56,9 +55,8 @@ coding-agent harness. Flake entry point: `nixos/flake.nix`.
 - New files referenced from Nix must be at least staged in Git before
   building: the flake source contains only indexed files (build error:
   `Path ... does not exist in Git repository`).
-- Format edited Nix with `nixfmt <file>`: pre-commit runs `nixfmt --check` and,
-  for `pi.nix`, `scripts/check_pi_theme_tokens.py`. All hooks:
-  `pre-commit run --all-files`.
+- Format edited Nix with `nixfmt <file>`: pre-commit runs `nixfmt --check`
+  and, on push, `nix flake check`.
 - `switch`, `nix build`, and builds of other hosts or branches run only on
   request: they target another machine or need the user at the fingerprint
   reader.
@@ -96,6 +94,7 @@ both out of any fix.
 - editing `neovim.nix`: `docs/agents/neovim-nix.md`
 - XPS hardware work (camera, mic, sleep, touchpad, PAM): `docs/agents/xps-hardware.md`
 - harness work (`harness.nix`, `pi.nix`, `opencode.nix`, `claude.nix`): `docs/agents/harness.md`
+- diagnosing a pi runtime error or crash: `docs/agents/harness.md`
 
 ## Agent skills
 
