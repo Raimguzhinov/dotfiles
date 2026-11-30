@@ -371,8 +371,8 @@ let
           --replace-fail '    const mode = state.isBreak ? "Break" : "Work";' '    const icon = state.isBreak ? "☕" : "🍅";' \
           --replace-fail '    const focus = state.currentFocus ? " 📋 " + state.currentFocus : "";' '    const task = clampForStatus(currentActivityTask || state.currentFocus);' \
           --replace-fail '    const marker = state.isRunning ? theme.fg("accent", "●") + " " : "";' '    const marker = theme.fg(state.isRunning ? "accent" : "dim", state.isRunning ? "●" : "○");' \
-          --replace-fail '    const paused = state.isRunning ? "" : " (paused)";' '    const paused = state.isRunning ? "" : " pause";' \
-          --replace-fail '    return marker + "[Pomodoro " + mode + "] " + time + paused + focus;' '    return icon + " " + marker + (task ? " " + task + " ·" : "") + paused + " · " + time;' \
+          --replace-fail '    const paused = state.isRunning ? "" : " (paused)";' "" \
+          --replace-fail '    return marker + "[Pomodoro " + mode + "] " + time + paused + focus;' '    return icon + " " + marker + (task ? " " + task + " ·" : "") + " " + time;' \
           --replace-fail '    const activityStatus = theme ? buildActivityStatus(theme) : "";' '    const activityStatus = ""; // patch: the task is shown by buildPomodoroStatus' \
           --replace-fail '      activityStatus + separator + pomodoroStatus,' '      pomodoroStatus,'
         substituteInPlace node_modules/pi-lsp-extension/dist/index.js \
