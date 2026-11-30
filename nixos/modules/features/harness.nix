@@ -311,8 +311,13 @@
             };
             options.protectedWriteExceptions = lib.mkOption {
               type = lib.types.listOf lib.types.str;
-              default = [ "~/.pi/agent/skills/*" ];
-              description = "Исключения для protectedWritePatterns: запись разрешена (ADR-0008); store скиллов агента";
+              # */.venv/bin/*: исполнение интерпретатора из venv — рабочий путь (uc-test-framework
+              # AGENTS.md ведёт тесты через .venv/bin/python и банит uv run), защищена запись в site-packages
+              default = [
+                "~/.pi/agent/skills/*"
+                "*/.venv/bin/*"
+              ];
+              description = "Исключения для protectedWritePatterns: запись разрешена (ADR-0008); store скиллов агента, бинарники venv";
             };
             options.metaFilePatterns = lib.mkOption {
               type = lib.types.listOf lib.types.str;
