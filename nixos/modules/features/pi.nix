@@ -64,54 +64,6 @@
 #
 { config, lib, ... }:
 let
-  mkThinkrail =
-    {
-      lib,
-      stdenvNoCC,
-      fetchurl,
-      patchelf,
-      makeWrapper,
-      glibc,
-      git,
-    }:
-    let
-      port = "24242";
-    in
-    stdenvNoCC.mkDerivation (finalAttrs: {
-      pname = "thinkrail";
-      version = "0.3.1";
-
-      src = fetchurl {
-        url = "https://github.com/JetBrains/thinkrail/releases/download/v${finalAttrs.version}/thinkrail-linux-x64";
-        hash = "sha256-+eiiT0fUxGZ9Xwt69gpixosfGbSi58JJ08IsFF+/bes=";
-      };
-
-      dontUnpack = true;
-      dontStrip = true;
-      nativeBuildInputs = [
-        patchelf
-        makeWrapper
-      ];
-
-      installPhase = ''
-        install -Dm755 $src $out/libexec/thinkrail
-        patchelf --set-interpreter ${glibc}/lib/ld-linux-x86-64.so.2 --set-rpath ${glibc}/lib $out/libexec/thinkrail
-        makeWrapper $out/libexec/thinkrail $out/bin/thinkrail \
-          --set THINKRAIL_NO_ANALYTICS 1 \
-          --set THINKRAIL_PORT ${port} \
-          --set THINKRAIL_POSTHOG_HOST http://localhost:${port} \
-          --suffix PATH : ${lib.makeBinPath [ git ]}
-      '';
-
-      meta = {
-        description = "Web UI host for the pi coding agent, prebuilt release binary";
-        homepage = "https://github.com/JetBrains/thinkrail";
-        license = lib.licenses.asl20;
-        platforms = [ "x86_64-linux" ];
-        mainProgram = "thinkrail";
-      };
-    });
-
   piExtensionDeps = {
     "@cortexkit/aft-pi" = "0.59.0";
     "@dietrichgebert/ponytail" = "5.3.3";
@@ -122,6 +74,7 @@ let
     "pi-herdr-subagents" = "0.2.1";
     "pi-lsp-extension" = "1.4.0";
     "pi-pomodoro" = "1.2.0";
+    "pi-queue-steer-factory" = "0.17.17";
     "pi-undo-redo" = "0.1.3";
   };
 
@@ -272,6 +225,10 @@ let
       version = "1.2.0";
       integrity = "sha512-5We0I+72PIQ0gWm19XpJyqsIJMbuJiORsmSlFvNcmPjbcSOCU6+uR99bBMAGjiUzhlQ3igrDJ6VitKcyBZIOjA==";
     };
+    "node_modules/pi-queue-steer-factory" = {
+      version = "0.17.17";
+      integrity = "sha512-Tq9xNaW/WfAnGhu8PupFx6JPJh3iIM2xRcEcPi1PjWvIW1P7qa9CihwiXfNTMRj2okk9/hdoVsv6D9l1w20qaQ==";
+    };
     "node_modules/pi-undo-redo" = {
       version = "0.1.3";
       integrity = "sha512-IV/4jSrh4YWMGj/bMIey1rmIHeRQgYDEYULwBDRtM+IT1pfWoIoy7u9BHHmrHknsuPT5DeYnlMx36CtKGuuEnA==";
@@ -360,7 +317,7 @@ let
           }
         );
       };
-      npmDepsHash = "sha256-q6LKSCsegcMnk77B4wg7s/+Qu0GO3JWgKAPHMrzgw+A=";
+      npmDepsHash = "sha256-0jgTGVA3kE7QR/NcR4NICYDgCDgzOH/IsCWRGcZlwMk=";
       npmFlags = [ "--legacy-peer-deps" ];
       dontNpmBuild = true;
 
@@ -374,6 +331,47 @@ let
           --replace-fail 'async findFiles(request: FindFilesRequest): Promise<FindFilesResult> {' 'async searchPathCandidates(query: string, limit = DEFAULT_FILE_CANDIDATE_LIMIT): Promise<AppResult<FffFileCandidate[], RuntimeInitializationError | FinderOperationError>> { const finderResult = await this.ensure(); if (finderResult.isErr()) return propagateError(finderResult); const normalizedQuery = normalizePathQuery(query); if (!normalizedQuery) return Result.ok([]); const search = safeFinderCall("mixedSearch", () => finderResult.value.mixedSearch(normalizedQuery, { pageSize: Math.max(limit, DEFAULT_FILE_CANDIDATE_LIMIT) })); if (search.isErr()) return propagateError(search); return Result.ok(search.value.items.slice(0, limit).map((entry, index) => normalizeCandidate(entry.item as FileItem, search.value.scores[index]))); } async findFiles(request: FindFilesRequest): Promise<FindFilesResult> {'
         substituteInPlace node_modules/pi-fff/src/editor.ts \
           --replace-fail 'this.runtime.searchFileCandidates(rawQuery, MAX_RESULTS)' 'this.runtime.searchPathCandidates(rawQuery, MAX_RESULTS)'
+        # pi-queue-steer-factory: Alt+Left/Right остаются переходом по словам
+        # (смена lane — Alt+T); lane по умолчанию — follow-up; текст виджета на
+        # русском: steer=вмешательство, follow-up=дозаправка, idle=простой
+        substituteInPlace node_modules/pi-queue-steer-factory/index.ts \
+          --replace-fail 'return matchesKey(data, arrow) && !matchesKey(data, wordAlias);' 'return false; // patch: alt+left/right stay word navigation' \
+          --replace-fail 'if (event.streamingBehavior === "steer") queue.enqueueSteer(event.text, event.images);' 'if (event.streamingBehavior === "steer") queue.enqueue("followUp", event.text, event.images); // patch: default lane is follow-up' \
+          --replace-fail 'queue.enqueue("steer", text, []);' 'queue.enqueue("followUp", text, []);'
+        substituteInPlace node_modules/pi-queue-steer-factory/timeline-render.ts \
+          --replace-fail '? "steer" : "follow-up";' '? "вмешательство" : "дозаправка";' \
+            --replace-fail 'image''${item.images.length === 1 ? "" : "s"}]' 'карт.]' \
+          --replace-fail '`[image ''${laneLabel(item.lane)}]`' '`[изобр. ''${laneLabel(item.lane)}]`' \
+          --replace-fail '`queued ''${counts}''${this.paused ? " paused" : ""}`' '`в очереди ''${counts}''${this.paused ? " пауза" : ""}`' \
+          --replace-fail '? this.idle ? "next: start run" : "next: steer current run"' '? this.idle ? "след.: запуск" : "след.: вмешательство в текущий запуск"' \
+          --replace-fail ': this.idle ? "next: start queued run" : "next: after this run";' ': this.idle ? "след.: запуск из очереди" : "след.: после этого запуска";' \
+          --replace-fail '? "paused"' '? "пауза"' \
+          --replace-fail '? "held at paused row"' '? "держит пауза строки"' \
+          --replace-fail '? "held while editing"' '? "правка"' \
+          --replace-fail '` delivery plan (''${this.items.length}) · ''${state} `' '` очередь (''${this.items.length}) · ''${state} `' \
+          --replace-fail '` delivery plan (''${this.items.length}) `' '` очередь (''${this.items.length}) `' \
+          --replace-fail '? "next run" : "current run"' '? "следующий запуск" : "текущий запуск"' \
+          --replace-fail '`''${OUTDENT_ROW_KEY} outdent to follow-up · ''${INDENT_ROW_KEY} indent to steer`' '`Alt+T — вмешательство ↔ дозаправка · ↳ врывается в запуск · ○ ждёт его конца`' \
+          --replace-fail '`''${dequeue}/''${nextRowKeyText()} row · ''${REORDER_UP_KEY}/''${REORDER_DOWN_KEY} reorder`' '`''${dequeue}/''${nextRowKeyText()} — строка · ''${REORDER_UP_KEY}/''${REORDER_DOWN_KEY} — порядок`' \
+          --replace-fail '`''${REMOVE_ROW_KEY} remove · ''${PAUSE_ROW_KEY} pause · ''${submit} save · ''${interrupt} cancel`' '`''${REMOVE_ROW_KEY} — удалить · ''${PAUSE_ROW_KEY} — пауза строки · ''${submit} — сохранить · ''${interrupt} — отмена`' \
+          --replace-fail '`''${followUp} queue · ''${submit} send · ''${dequeue} edit`' '`''${followUp} — в очередь · ''${submit} — отправить · ''${dequeue} — правка`' \
+          --replace-fail '`''${submit} resume · ''${dequeue} edit · ''${interrupt} keep paused`' '`''${submit} — продолжить · ''${dequeue} — правка · ''${interrupt} — остаться на паузе`' \
+          --replace-fail '`○ follow-up starts a run · ↳ steering joins that run · ''${dequeue} edit`' '`○ дозаправка — после конца запуска · ↳ вмешательство — в текущий запуск (в простое) · ''${dequeue} — правка`' \
+          --replace-fail ' · removed on save' ' · удалится при сохранении' \
+          --replace-fail '" · paused — dispatch holds here" : " · paused"' '" · пауза — отправка держится здесь" : " · пауза"' \
+          --replace-fail '" · indents on save" : " · outdents on save"' '" · станет вмешательством" : " · станет дозаправкой"' \
+          --replace-fail '" · runs when idle"' '" · выполнится в простое"' \
+          --replace-fail '"command row · runs when idle"' '"команда · выполнится в простое"'
+        # pi-pomodoro echoes the raw prompt into the footer status; @-skill attachments
+        # put the whole <skill ...> block there, so strip skill blocks from the task text.
+        # Its own limits (focus 200 / recap 120 chars) are wider than any status row, so
+        # the task, the recap and the focus are clamped to 40 chars for the status line.
+        substituteInPlace node_modules/pi-pomodoro/pomodoro.ts \
+          --replace-fail 'normalizeTask(event.prompt)' 'normalizeTask(event.prompt.replace(/<skill[\s\S]*?<\/skill>/g, ""))' \
+          --replace-fail '  function truncateFocus' '  const MAX_STATUS_TASK_LENGTH = 40; function clampForStatus(text: string): string { return text.length > MAX_STATUS_TASK_LENGTH ? text.slice(0, MAX_STATUS_TASK_LENGTH - 1).trimEnd() + "…" : text; } function truncateFocus' \
+          --replace-fail '        currentActivityTask +' '        clampForStatus(currentActivityTask) +' \
+          --replace-fail '        previousActivity.task +' '        clampForStatus(previousActivity.task) +' \
+          --replace-fail '" 📋 " + state.currentFocus' '" 📋 " + clampForStatus(state.currentFocus)'
         substituteInPlace node_modules/pi-lsp-extension/dist/index.js \
           --replace-fail '".php": "php"' '".php": "php", ".nix": "nix"' \
           --replace-fail 'java: { command: "jdtls", args: [] }' 'java: { command: "jdtls", args: [] }, nix: { command: "nixd", args: [] }' \
@@ -564,7 +562,8 @@ let
           const rest = args.slice(idx + 1);
           if (name === "cd" || name === "pushd") {
             const t = rest[0];
-            if (t && !t.includes("$") && !t.includes("`")) cwd = resolve(cwd, t === "~" ? homedir() : t);
+            // ~/... раскрываем как в inProject: иначе guard-cwd root/~/... ложно считается «внутри проекта»
+            if (t && !t.includes("$") && !t.includes("`")) cwd = resolve(cwd, t === "~" || t.startsWith("~/") ? homedir() + t.slice(1) : t);
             continue;
           }
           if (!BANNED.has(name)) continue;
@@ -654,16 +653,12 @@ in
     {
       pkgs,
       llm-agents,
-      system,
       ...
     }:
     {
       packages = {
         pi = llm-agents.pi;
         pi-acp = llm-agents.pi-acp;
-      }
-      // lib.optionalAttrs (builtins.elem system [ "x86_64-linux" ]) {
-        thinkrail = pkgs.callPackage mkThinkrail { };
       };
       checks.pi-extensions = pkgs.callPackage mkPiExtensions { };
       checks."bash-guard" =
@@ -716,12 +711,15 @@ in
             "go vet ./... && go test -run TestCompany ./... | head"
             "head -5 /proc/cpuinfo"
             "grep -E \"^=== RUN|--- FAIL\" /tmp/alw_test2.log | grep -B1 -A1 \"FAIL\" | head; grep -E \"--- FAIL\" /tmp/alw_test2.log | head"
+            # регрессия cd ~: guard-cwd после cd ~/... вне проекта, баны без operand'ов не срабатывают
+            "cd ~/.pi/agent/sessions && tail -10 x.jsonl"
+            "cd ~/tmp && grep pattern file.txt"
           ];
           driver = pkgs.writeText "bash-guard-test.mjs" ''
             import { bashGuardVerdict } from "${guard}";
             const cases = ${builtins.toJSON cases};
             const root = "/home/dias/Work/core";
-            const expect = [ "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass" ];
+            const expect = [ "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass" ];
             let failed = 0;
             for (let i = 0; i < cases.length; i++) {
               const blocked = bashGuardVerdict(cases[i], root) !== null;
@@ -776,28 +774,6 @@ in
               ln -s ${extNodeModules}/zod $out/validate/node_modules/zod
               node $out/validate/check.mts ${lib.escapeShellArg cfg}
             '';
-      };
-    };
-
-  flake.homeModules.thinkrail =
-    { lib, pkgs, ... }:
-    let
-      thinkrail = pkgs.callPackage mkThinkrail { };
-    in
-    {
-      home.packages = [ thinkrail ];
-
-      systemd.user.services.thinkrail = {
-        Unit = {
-          Description = "ThinkRail web UI host for pi";
-          PartOf = [ "graphical-session.target" ];
-          After = [ "graphical-session.target" ];
-        };
-        Service = {
-          ExecStart = "${lib.getExe thinkrail} --no-open";
-          Restart = "on-failure";
-        };
-        Install.WantedBy = [ "graphical-session.target" ];
       };
     };
 
@@ -1024,11 +1000,14 @@ in
 
       keybindingsOverrides = {
         "app.thinking.cycle" = "alt+t";
+        "app.message.followUp" = "ctrl+enter";
       };
 
       aftConfig = {
         format_on_edit = true;
-        bash.background = false;
+        # off блокирует каждую команду до завершения и не регистрирует
+        # bash_status/bash_kill: залипшую команду нечем убить ни пользователю, ни агенту
+        bash.background = true;
         # callgraph-индекс выключен, инструмент aft_callgraph и так в disabled_tools
         indexes.callgraph = false;
         lsp = {
@@ -1157,6 +1136,8 @@ in
             };
             nix.effects = [ "read" ];
             jq.effects = [ "read" ];
+            # wc/rg/cat/head/tail/grep уже в pure-reader core расширения; strings — вне, а write-опций нет
+            strings.effects = [ "read" ];
           };
         };
       permissionConfigFile = toJsonFile "pi-permission-config.json" permissionConfig;
@@ -1230,6 +1211,7 @@ in
           backAtLeast: 30, // возврат в main выше зоны дискомфорта: 25–30 держим small
           dwellMs: 30 * 60_000,
           headroom: 16_384,
+          brokenMs: 10 * 60_000,
         };
         const LEVELS = ["off", "low", "medium", "high"] as const;
         const FILE = join(homedir(), ".pi", "agent", "protei-auto.json");
@@ -1306,6 +1288,7 @@ in
           let last = 0;
           let chars = 0;
           let lastMain = Date.now();
+          let broken: { id: string; at: number } | undefined; // бэкенд последнего провайдера-отказа, до CFG.brokenMs его обходим
           let usage: { ctx: number; hit: number } | undefined;
           let liveCtx: ExtensionContext | undefined;
           let rerender: (() => void) | undefined;
@@ -1371,6 +1354,23 @@ in
             ].filter(Boolean).join(" · ");
           };
 
+          // word-wrap of ANSI-styled tokens into <=width rows; every token always stays visible
+          const flow = (items: string[], width: number): string[] => {
+            const rows: string[] = [];
+            let cur = "";
+            for (const it of items) {
+              if (cur && visibleWidth(cur) + 1 + visibleWidth(it) > width) {
+                rows.push(cur);
+                cur = it;
+              } else cur = cur ? cur + " " + it : it;
+            }
+            if (cur) rows.push(cur);
+            return rows;
+          };
+
+          const padEnd = (s: string, w: number) => s + " ".repeat(Math.max(0, w - visibleWidth(s)));
+          const padStart = (s: string, w: number) => " ".repeat(Math.max(0, w - visibleWidth(s))) + s;
+
           const buildFooter = (width: number, theme: Theme, fd: ReadonlyFooterDataProvider): string[] => {
             const ctx = liveCtx;
             if (!ctx) return [];
@@ -1387,16 +1387,47 @@ in
             }
             const st = fd.getExtensionStatuses();
             const lsp = st.get("lsp") || "";
-            const modes = Array.from(st.entries()).filter(([k]) => k !== "lsp" && k !== "protei-auto").map(([, t]) => t).filter(Boolean).join(" · ");
-            const tools = Array.from(toolCounts.entries()).sort(([a], [b]) => a.localeCompare(b)).map(([k, n]) => theme.fg("mdLink", k) + theme.fg("text", "×") + theme.fg("warning", n)).join(" ");
+            // V1 «приборка»: модель+ctx слева, помодора по центру, LSP+tok/s справа; тулы мостятся
+            // слева ниже, статусы остальных расширений закреплены в правом нижнем углу.
+            // Правый столбец стрижётся последним, чипы тулов не скрываются никогда.
+            const center = st.get("pomodoro-timer") || "";
+            const railItems = Array.from(st.entries()).filter(([k]) => k !== "lsp" && k !== "pomodoro-timer" && !k.endsWith("protei-auto")).map(([, t]) => t).filter(Boolean);
+            const chips = Array.from(toolCounts.entries()).sort(([a], [b]) => a.localeCompare(b)).map(([k, n]) => theme.fg("mdLink", k) + theme.fg("text", "×") + theme.fg("warning", n));
             const speed = v === undefined ? "" : "⚡ " + Math.round(v) + " tok/s";
             const l1c = "🪟 ctx " + theme.fg(barColor, barText);
             const l1l = "🤖 " + theme.fg("accent", name) + " " + dim("⟨" + mmode + "⟩") + " · " + theme.fg("success", think) + (tmode ? " " + dim("⟨" + tmode + "⟩") : "") + "  " + l1c;
             const speedText = speed ? theme.fg("warning", speed) : "";
             const full = [lsp ? "🧰 " + theme.fg("mdLink", lsp) : "", speedText].filter(Boolean).join("  ");
             const l1r = visibleWidth(l1l) + visibleWidth(full) + 2 <= width ? full : speedText;
-            const l2l = tools ? dim("🔧 ") + tools : "";
-            return [row(width, l1l, "", l1r), row(width, l2l, "", modes)];
+            let rail: string[] = [];
+            let railW = 0;
+            if (railItems.length) {
+              const cap = Math.max(20, Math.floor(width / 2));
+              const one = railItems.join(dim(" │ "));
+              rail = visibleWidth(one) <= cap ? [one] : flow(railItems, cap);
+              railW = Math.min(cap, Math.max(...rail.map(visibleWidth))) + 2;
+            }
+            const toolRows = chips.length ? flow(["🔧", ...chips], Math.max(20, width - railW)) : [];
+            const n = Math.max(toolRows.length, rail.length, 1);
+            const body: string[] = [];
+            for (let i = 0; i < n; i++) {
+              const t = i < toolRows.length ? toolRows[i] : "";
+              const r = rail.length && i >= n - rail.length ? rail[i - (n - rail.length)] : "";
+              const line = railW ? padEnd(t, width - railW) + padStart(r, railW) : padEnd(t, width);
+              if (visibleWidth(line) > width) {
+                body.push(truncateToWidth(t, width, ""));
+                body.push(padStart(r, width));
+              } else body.push(line);
+            }
+            const l1 = row(width, l1l, "", l1r);
+            // центр не влез между крыльями 1-й строки -> отдельной строкой под ней
+            if (!center) return [l1, ...body];
+            const spare = width - visibleWidth(l1l) - visibleWidth(l1r);
+            if (spare >= visibleWidth(center) + 4) {
+              const before = Math.floor((spare - visibleWidth(center)) / 2);
+              return [l1l + " ".repeat(before) + center + " ".repeat(spare - before - visibleWidth(center)) + l1r, ...body];
+            }
+            return [l1, row(width, center, "", ""), ...body];
           };
 
           const installFooter = (ctx: ExtensionContext) => {
@@ -1435,6 +1466,7 @@ in
             upTarget = -1;
             upCount = 0;
             lastMain = Date.now();
+            broken = undefined;
             usage = undefined;
             stored = undefined;
           };
@@ -1445,7 +1477,7 @@ in
             const key = JSON.stringify(s ?? null);
             if (key === stored) return;
             stored = key;
-            if (!s) return;
+            if (!s || (s.pool !== "main" && s.pool !== "small")) return;
             ({ pool, since, probe, auto, manual } = s);
             upTarget = -1;
             upCount = 0;
@@ -1559,12 +1591,13 @@ in
                 return { model: find(next), thinkingLevel: request.thinkingLevel };
               }
               hydrate(request.state);
+              if (broken && now - broken.at >= CFG.brokenMs) broken = undefined;
               const sticky = request.reason === "retry" ? request.failed : request.reason === "user" ? undefined : request.previous;
               const stickyKey = sticky && keyOf(sticky.model);
               const stickyLevel = sticky?.thinkingLevel;
               const limit = Math.min(find("main").contextWindow, find("small").contextWindow) - CFG.headroom;
               const big = contextTokens(request.messages) > limit;
-              if (sticky && stickyKey && stickyLevel && levelIndex(stickyLevel) >= 0) {
+              if (sticky && stickyKey && stickyLevel && levelIndex(stickyLevel) >= 0 && !(broken && TARGETS[stickyKey].id === broken.id)) {
                 const continuation = request.reason === "continuation";
                 const forceStrict = continuation && stickyKey !== "strict" && big;
                 const leavePlan = continuation && stickyKey === "strict" && !big && planMode(ctx) !== "plan";
@@ -1573,14 +1606,24 @@ in
                 show(ctx);
                 return { model: find(routed), thinkingLevel: stickyLevel, state: persist() };
               }
-              if (selected !== undefined && request.thinkingLevel !== selected && levelIndex(request.thinkingLevel) >= 0) {
-                manual = { level: levelIndex(request.thinkingLevel), at: now };
+              const picked = levelIndex(request.thinkingLevel);
+              // high автоматика больше не выбирает: выбранный high — ручной, и он не истекает по manualMs
+              if (picked >= 0 && (picked > 2 || request.thinkingLevel !== selected)) {
+                manual = { level: picked, at: now };
                 upCount = 0;
               }
               selected = request.thinkingLevel;
               if (auto === undefined) auto = Math.max(0, levelIndex(request.thinkingLevel));
               const strict = big || planMode(ctx) === "plan";
-              if (!strict) choosePool(now);
+              if (!strict) {
+                choosePool(now);
+                // битый бэкенд пула: инвертируем пул, иначе retry-цикл долбит его до cooldown
+                if (broken && TARGETS[pool].id === broken.id) {
+                  pool = pool === "main" ? "small" : "main";
+                  since = now;
+                  probe = false;
+                }
+              }
               retarget(strict ? "strict" : pool);
               const model: Model<Api> = find(routed);
               const thinkingLevel: ModelThinkingLevel = LEVELS[level(now)];
@@ -1625,7 +1668,11 @@ in
           });
 
           pi.on("message_end", async (e, ctx) => {
-            if (e.message.role !== "assistant" || !first) return;
+            if (e.message.role !== "assistant") return;
+            // провайдерный отказ без дельта-токенов до failed-строки не доходит (!first) — треким битый бэкенд сразу
+            if (e.message.stopReason === "error" && !/terminated/i.test(e.message.errorMessage ?? "") && BACKENDS.has(e.message.provider)) broken = { id: e.message.model, at: Date.now() };
+            else if (e.message.stopReason === "stop") broken = undefined;
+            if (!first) return;
             const msg = e.message;
             const tokens = msg.usage?.output || chars / 4;
             const span = last - first;
@@ -1634,6 +1681,12 @@ in
             if (seen > 0) usage = { ctx: seen, hit: (msg.usage?.cacheRead ?? 0) / seen };
             first = 0;
             const failed = msg.stopReason === "error" && !/terminated/i.test(msg.errorMessage ?? "");
+            // проба main не залипает: короткий, прерванный или упавший ответ её тоже закрывает
+            if (probe && msg.model === MAIN && (msg.stopReason === "aborted" || failed || tokens < CFG.minTokens)) {
+              probe = false;
+              pool = "small";
+              since = Date.now();
+            }
             if (!BACKENDS.has(msg.provider) || msg.stopReason === "aborted" || failed) return;
             const busy = Math.max(wall - ((msg.usage?.input ?? 0) / CFG.prefillTps) * 1000, wall * 0.2);
             if (wall > 0 && (tokens >= CFG.minTokens || wall >= CFG.slowWallMs)) poolSample(msg.model, tokens / (busy / 1000));

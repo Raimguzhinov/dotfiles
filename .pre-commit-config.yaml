@@ -1,4 +1,4 @@
-# commit-msg и pre-push хуки требуют отдельной установки: pre-commit install -t commit-msg -t pre-push
+# pre-push хук требует отдельной установки: pre-commit install -t pre-push
 repos:
   - repo: local
     hooks:
