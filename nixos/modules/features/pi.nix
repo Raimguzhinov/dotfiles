@@ -361,17 +361,20 @@ let
           --replace-fail '" · paused — dispatch holds here" : " · paused"' '" · пауза — отправка держится здесь" : " · пауза"' \
           --replace-fail '" · indents on save" : " · outdents on save"' '" · станет вмешательством" : " · станет дозаправкой"' \
           --replace-fail '" · runs when idle"' '" · выполнится в простое"' \
-          --replace-fail '"command row · runs when idle"' '"команда · выполнится в простое"'
-        # pi-pomodoro echoes the raw prompt into the footer status; @-skill attachments
-        # put the whole <skill ...> block there, so strip skill blocks from the task text.
-        # Its own limits (focus 200 / recap 120 chars) are wider than any status row, so
-        # the task, the recap and the focus are clamped to 40 chars for the status line.
+        # pi-pomodoro puts the raw prompt into the footer status and prints the same task
+        # twice (activity summary + 📋 focus label) with its own 200/120 char limits, which
+        # are wider than any status row. Compact status, task clamped to 28 chars:
+        #   work   🍅 ● <task> · 24:57    paused 🍅 ○ <task> · 24:57    break ☕ …
         substituteInPlace node_modules/pi-pomodoro/pomodoro.ts \
           --replace-fail 'normalizeTask(event.prompt)' 'normalizeTask(event.prompt.replace(/<skill[\s\S]*?<\/skill>/g, ""))' \
-          --replace-fail '  function truncateFocus' '  const MAX_STATUS_TASK_LENGTH = 40; function clampForStatus(text: string): string { return text.length > MAX_STATUS_TASK_LENGTH ? text.slice(0, MAX_STATUS_TASK_LENGTH - 1).trimEnd() + "…" : text; } function truncateFocus' \
-          --replace-fail '        currentActivityTask +' '        clampForStatus(currentActivityTask) +' \
-          --replace-fail '        previousActivity.task +' '        clampForStatus(previousActivity.task) +' \
-          --replace-fail '" 📋 " + state.currentFocus' '" 📋 " + clampForStatus(state.currentFocus)'
+          --replace-fail '  function truncateFocus' '  const MAX_STATUS_TASK_LENGTH = 28; function clampForStatus(text: string): string { return text.length > MAX_STATUS_TASK_LENGTH ? text.slice(0, MAX_STATUS_TASK_LENGTH - 1).trimEnd() + "…" : text; } function truncateFocus' \
+          --replace-fail '    const mode = state.isBreak ? "Break" : "Work";' '    const icon = state.isBreak ? "☕" : "🍅";' \
+          --replace-fail '    const focus = state.currentFocus ? " 📋 " + state.currentFocus : "";' '    const task = clampForStatus(currentActivityTask || state.currentFocus);' \
+          --replace-fail '    const marker = state.isRunning ? theme.fg("accent", "●") + " " : "";' '    const marker = theme.fg(state.isRunning ? "accent" : "dim", state.isRunning ? "●" : "○");' \
+          --replace-fail '    const paused = state.isRunning ? "" : " (paused)";' '    const paused = state.isRunning ? "" : " pause";' \
+          --replace-fail '    return marker + "[Pomodoro " + mode + "] " + time + paused + focus;' '    return icon + " " + marker + (task ? " " + task + " ·" : "") + paused + " · " + time;' \
+          --replace-fail '    const activityStatus = theme ? buildActivityStatus(theme) : "";' '    const activityStatus = ""; // patch: the task is shown by buildPomodoroStatus' \
+          --replace-fail '      activityStatus + separator + pomodoroStatus,' '      pomodoroStatus,'
         substituteInPlace node_modules/pi-lsp-extension/dist/index.js \
           --replace-fail '".php": "php"' '".php": "php", ".nix": "nix"' \
           --replace-fail 'java: { command: "jdtls", args: [] }' 'java: { command: "jdtls", args: [] }, nix: { command: "nixd", args: [] }' \
@@ -405,7 +408,7 @@ let
     };
 
     const REASON =
-      "[bash-guard] Blocked: bash reading/searching project files is not allowed (AGENTS.md). Search: grep or aft_search tool. File content: read (startLine/endLine) or aft_zoom. Structure: aft_outline. Edits: edit tool.";
+      "[bash-guard] Blocked: bash reading/searching project files is not allowed (AGENTS.md). Search: grep or aft_search tool. File content: read (startLine/endLine) or aft_zoom. Structure: aft_outline. Edits: edit tool. Split the command: only the grep/find/cat stage is banned.";
 
     function tokenize(command: string): string[][][] {
       const pipelines: string[][][] = [];
@@ -714,12 +717,14 @@ in
             # регрессия cd ~: guard-cwd после cd ~/... вне проекта, баны без operand'ов не срабатывают
             "cd ~/.pi/agent/sessions && tail -10 x.jsonl"
             "cd ~/tmp && grep pattern file.txt"
+            # banned-стадия рядом с git блокирует весь вызов: git-часть надо запускать отдельно
+            "git diff nixos/modules/features/pi.nix; find docs -type f"
           ];
           driver = pkgs.writeText "bash-guard-test.mjs" ''
             import { bashGuardVerdict } from "${guard}";
             const cases = ${builtins.toJSON cases};
             const root = "/home/dias/Work/core";
-            const expect = [ "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass" ];
+            const expect = [ "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "block" ];
             let failed = 0;
             for (let i = 0; i < cases.length; i++) {
               const blocked = bashGuardVerdict(cases[i], root) !== null;
