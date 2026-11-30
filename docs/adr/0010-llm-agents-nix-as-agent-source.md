@@ -9,7 +9,7 @@ Decision:
 - **`cache.numtide.com` is a substituter** in `nixConfig` and in `nix.settings` on both hosts.
 - Bump with `nix flake lock --update-input llm-agents`.
 
-Stays outside the catalog: codebase-memory-mcp (own input), thinkrail, pi extensions (ADR-0003), herdr plugins, mcp-nixos and mcp-searxng (both from `pkgs-unstable`).
+Stays outside the catalog: codebase-memory-mcp (own input), pi extensions (ADR-0003), herdr plugins, mcp-nixos and mcp-searxng (both from `pkgs-unstable`).
 
 Considered:
 

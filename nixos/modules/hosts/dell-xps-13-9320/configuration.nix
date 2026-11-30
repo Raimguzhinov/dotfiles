@@ -102,10 +102,6 @@
             url = "https://web.vk.me/";
             default_launch_container = "window";
           }
-          {
-            url = "http://localhost:24242/";
-            default_launch_container = "window";
-          }
         ];
       };
 
@@ -634,7 +630,6 @@
               homeModules.pi
               homeModules.rofi
               homeModules.sops
-              homeModules.thinkrail
               homeModules.thunderbird
               homeModules.tools
               homeModules.zed

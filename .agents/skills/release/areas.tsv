@@ -121,14 +121,6 @@ Dev	.gitconfig
 Dev	.gitconfig/**
 Dev	.clang-*
 Dev	.clang-*/**
-Dev	Scripts
-Dev	Scripts/**
-Dev	scripts
-Dev	scripts/**
-Dev	startup_tmux.sh
-Dev	startup_tmux.sh/**
-Dev	nerd-font-install.sh
-Dev	nerd-font-install.sh/**
 Dev	nixos/**/go-devshell.nix
 Dev	nixos/**/go-devshell.nix/**
 Dev	nixos/modules/_devshells
