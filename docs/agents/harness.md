@@ -28,10 +28,11 @@ Modules: `harness.nix`, `pi.nix`, `opencode.nix`, `claude.nix`, `herdr.nix`,
   github.com/earendil-works/pi. A `tool_call` block (docs/extensions.md) never
   runs the tool and its `reason` reaches the model as the error tool result
   (`packages/agent/src/agent-loop.ts`); the first blocking handler wins.
-- User-level skills (every repo, every agent): `skills/<name>/SKILL.md`,
-  deployed to `~/.agents/skills` by `home.file` in `harness.nix` and linked
-  into `~/.claude/skills` by `updateLocalSkillSymlinks`. Work skills such as
-  `protei-vpn` live in the Home Repo `~/Work/home/.agents/skills`.
+ - User-level skills (every repo, every agent): declared inline in
+   `harness.nix` (`home.file` with a raw string, see `skills-faq`), deployed
+   to `~/.agents/skills` and linked into `~/.claude/skills` by
+   `updateLocalSkillSymlinks`. Work skills such as `protei-vpn` live in the
+   Home Repo `~/Work/home/.agents/skills`.
 - herdr-core (`hc`, `herdr.nix`): a headless terminal runtime separate from the
   herdr TUI, with its own server and agent list. The herdr phone app reaches it
   over SSH. Agents started with `hc run` survive the session and show on the
