@@ -408,7 +408,7 @@ let
     };
 
     const REASON =
-      "[bash-guard] Blocked: bash reading/searching project files is not allowed (AGENTS.md). Search: grep or aft_search tool. File content: read (startLine/endLine) or aft_zoom. Structure: aft_outline. Edits: edit tool. Split the command: only the grep/find/cat stage is banned.";
+      "[bash-guard] Blocked: bash reading/searching project files is not allowed (AGENTS.md). Search: grep or aft_search tool. File content: read (startLine/endLine) or aft_zoom. Structure: aft_outline. Edits: edit tool. Split the command: only the search/read stage (grep/egrep/fgrep/rg/find/cat/sed/head/tail) is banned — run the remaining stages separately.";
 
     function tokenize(command: string): string[][][] {
       const pipelines: string[][][] = [];
@@ -566,7 +566,9 @@ let
           if (name === "cd" || name === "pushd") {
             const t = rest[0];
             // ~/... раскрываем как в inProject: иначе guard-cwd root/~/... ложно считается «внутри проекта»
-            if (t && !t.includes("$") && !t.includes("`")) cwd = resolve(cwd, t === "~" || t.startsWith("~/") ? homedir() + t.slice(1) : t);
+            // cd без операнда уходит в $HOME, как в shell: иначе последующие стадии guard читает из «внутри проекта»
+            if (!t) cwd = homedir();
+            else if (!t.includes("$") && !t.includes("`")) cwd = resolve(cwd, t === "~" || t.startsWith("~/") ? homedir() + t.slice(1) : t);
             continue;
           }
           if (!BANNED.has(name)) continue;
@@ -719,12 +721,14 @@ in
             "cd ~/tmp && grep pattern file.txt"
             # banned-стадия рядом с git блокирует весь вызов: git-часть надо запускать отдельно
             "git diff nixos/modules/features/pi.nix; find docs -type f"
+            # cd без операнда в shell уходит в $HOME: чтение вне проекта разрешено, guard-cwd не залипает «внутри проекта»
+            "cd && grep pattern file.txt"
           ];
           driver = pkgs.writeText "bash-guard-test.mjs" ''
             import { bashGuardVerdict } from "${guard}";
             const cases = ${builtins.toJSON cases};
             const root = "/home/dias/Work/core";
-            const expect = [ "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "block" ];
+            const expect = [ "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "block", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "pass", "block", "pass" ];
             let failed = 0;
             for (let i = 0; i < cases.length; i++) {
               const blocked = bashGuardVerdict(cases[i], root) !== null;
@@ -1304,6 +1308,7 @@ in
           const backend = () => TARGETS[routed].id;
 
           const manualLeft = (now = Date.now()) => {
+            if (manual && manual.level === 3) return Infinity; // high ручной и не истекает по manualMs — инвариант комментария в route
             if (manual && now - manual.at >= CFG.manualMs) {
               auto = manual.level;
               manual = undefined;
@@ -1338,7 +1343,7 @@ in
               mmode = "auto";
               think = LEVELS[level()];
               const ml = manualLeft();
-              tmode = ml ? "man " + ml + "m" : "auto";
+              tmode = ml === Infinity ? "man ∞" : ml ? "man " + ml + "m" : "auto";
             } else {
               name = (m && m.id) || "no-model";
               mmode = "manual";
@@ -1421,7 +1426,7 @@ in
               const line = railW ? padEnd(t, width - railW) + padStart(r, railW) : padEnd(t, width);
               if (visibleWidth(line) > width) {
                 body.push(truncateToWidth(t, width, ""));
-                body.push(padStart(r, width));
+                body.push(padStart(truncateToWidth(r, width, ""), width));
               } else body.push(line);
             }
             const l1 = row(width, l1l, "", l1r);
@@ -1552,7 +1557,8 @@ in
             writeEwma(id, ewma);
             if (id !== backend() || auto === undefined) return;
             if (manual && manualLeft()) {
-              if (capFor(ewma) <= manual.level - 2) {
+              // manual high скорость не понижает: он не истекает и владеет уровнем, пока пользователь не сменит
+              if (manual.level < 3 && capFor(ewma) <= manual.level - 2) {
                 manual = undefined;
                 auto = capFor(ewma);
               }
@@ -2290,7 +2296,11 @@ in
                 }
                 const lintCfg = [mod, top].some((d) => [".golangci.yml", ".golangci.yaml", ".golangci.toml"].some((n) => existsSync(join(d, n))));
                 const lintArgs = lintCfg ? [] : existsSync(GOLANGCI) ? ["--config", GOLANGCI] : undefined;
-                if (lintArgs && (await has("golangci-lint"))) await step(`golangci-lint ''${where}`, "golangci-lint", ["run", "--new-from-rev=HEAD", ...lintArgs, ...pkgs], mod);
+                if (await has("golangci-lint")) {
+                  if (lintArgs) await step(`golangci-lint ''${where}`, "golangci-lint", ["run", "--new-from-rev=HEAD", ...lintArgs, ...pkgs], mod);
+                  // зелёный гейт не должен читаться как «линтер проходил»: пропуск виден в отчёте
+                  else results.push({ name: `golangci-lint ''${where}`, ok: true, output: "skipped: no .golangci.* in repo and no ~/.pi/rules/go/golangci.yml — packages were not linted" });
+                }
                 await step(`go test ''${where}`, "go", ["test", "-count=1", "-shuffle=on", ...(process.env.PI_GATES_RACE === "1" ? ["-race"] : []), ...pkgs], mod);
               }
               const bufDirs = new Set(files.filter((f) => f.endsWith(".proto") && existsSync(dirname(f))).map((f) => upFind(dirname(f), top, ["buf.yaml"])).filter((d): d is string => !!d));
@@ -2385,6 +2395,7 @@ in
 
         programs.harness.configFiles = {
           pi-settings = settingsSeedFile;
+          pi-models = modelsJsonFile;
           pi-mcp = mcpJsonFile;
           pi-keybindings = keybindingsJsonFile;
           pi-permissions = permissionConfigFile;
@@ -2619,8 +2630,13 @@ in
 
           mkdir -p "${piAgentDir}"
           if [[ -f "$settings" ]]; then
-            "${lib.getExe pkgs.jq}" --slurpfile seed "${settingsSeedFile}" '. * $seed[0]' "$settings" > "$settings.tmp"
-            mv "$settings.tmp" "$settings"
+            # jq — внешний бинарник: при битом settings.json WARNING и продолжать, set -e валит весь switch
+            if "${lib.getExe pkgs.jq}" --slurpfile seed "${settingsSeedFile}" '. * $seed[0]' "$settings" > "$settings.tmp"; then
+              mv "$settings.tmp" "$settings"
+            else
+              rm -f "$settings.tmp"
+              echo "WARNING: setupPi: jq merge into $settings failed, settings.json left unchanged" >&2
+            fi
           else
             install -m644 "${settingsSeedFile}" "$settings"
           fi
