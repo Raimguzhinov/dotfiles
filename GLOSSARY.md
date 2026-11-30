@@ -104,10 +104,6 @@ _Avoid_: context dump, session export, compaction backup
 
 ### System prompt
 
-**shared fragment**:
-A part of the system prompt common to all agents; delivered to each.
-_Avoid_: common prompt
-
 **per-agent section**:
 A part of the system prompt specific to one agent.
 _Avoid_: override, add-on section

@@ -71,8 +71,6 @@ in
 
         home.packages = [ llm-agents.opencode2-desktop ];
 
-        programs.opencode.context = config.programs.harness.appendShared;
-
         home.sessionVariables.ORT_DYLIB_PATH = "${pkgs.onnxruntime}/lib/libonnxruntime.so";
 
         programs.harness.configFiles.opencode = config.xdg.configFile."opencode/opencode.json".source;

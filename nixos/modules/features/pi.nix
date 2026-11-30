@@ -59,7 +59,6 @@
 #   todoReminderFile     todo-напоминатель
 #   gatesFile            run_gates
 #   bashGuardSource      bash-guard.ts source (pre-execution блок bash code-search/read)
-#   appendSystemFile     приложение к системному промпту
 #   home.file            конфиги в ~/.pi и ~/.config/cortexkit
 #   home.activation      merge settings.json (setupPi)
 #
@@ -2310,8 +2309,6 @@ in
       '';
 
       bashGuardFile = pkgs.writeText "bash-guard.ts" bashGuardSource;
-
-      appendSystemFile = pkgs.writeText "pi-append-system.md" config.programs.harness.appendShared;
     in
     {
       config = {
@@ -2543,7 +2540,6 @@ in
         home.file.".pi/agent/models.json".source = modelsJsonFile;
         home.file.".pi/agent/keybindings.json".source = keybindingsJsonFile;
         home.file.".pi/agent/mcp.json".source = mcpJsonFile;
-        home.file.".pi/agent/APPEND_SYSTEM.md".source = appendSystemFile;
         home.file.".pi/agent/extensions/protei-auto.ts".source = proteiAutoFile;
         home.file.".pi/agent/extensions/todo-reminder.ts".source = todoReminderFile;
         home.file.".pi/agent/extensions/gates.ts".source = gatesFile;

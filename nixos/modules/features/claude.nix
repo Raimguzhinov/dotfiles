@@ -173,20 +173,6 @@
           '';
       };
 
-      appendSystemFile = pkgs.writeText "claude-append-system.md" config.programs.harness.appendClaude;
-
-      claudeCode = pkgs.symlinkJoin {
-        name = "claude-code";
-        paths = [ llm-agents.claude-code ];
-        nativeBuildInputs = [ pkgs.makeWrapper ];
-        postBuild = ''
-          rm $out/bin/claude
-          makeWrapper ${lib.getExe llm-agents.claude-code} $out/bin/claude \
-            --add-flags "--append-system-prompt-file ${appendSystemFile}"
-        '';
-        inherit (llm-agents.claude-code) meta version;
-      };
-
       jevPlugin = pkgs.runCommand "claude-jev-router-plugin" { } ''
         install -Dm644 ${
           pkgs.writers.writeJSON "plugin.json" {
@@ -230,7 +216,7 @@
 
       programs.claude-code = {
         enable = true;
-        package = claudeCode;
+        package = llm-agents.claude-code;
 
         plugins = [ jevPlugin ];
 
