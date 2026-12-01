@@ -511,8 +511,16 @@
                   reason = "Запись в блочное устройство";
                 }
                 {
-                  pattern = "*youtrack*";
-                  reason = "YouTrack только через read-only MCP: никаких прямых вызовов из bash";
+                  pattern = "*youtrack.protei.ru*";
+                  reason = "YouTrack только чтение: никаких прямых обращений к трекеру из bash";
+                }
+                {
+                  pattern = "*youtrackmcp*";
+                  reason = "YouTrack только чтение: доступ к эндпоинту трекера в обход read-only MCP";
+                }
+                {
+                  pattern = "*youtrack-token*";
+                  reason = "YouTrack только чтение: работа с токеном трекера из bash";
                 }
               ];
               description = "Bash-команды, которые запрещены (deny с причиной)";
