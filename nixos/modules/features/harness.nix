@@ -522,6 +522,18 @@
                   pattern = "*youtrack-token*";
                   reason = "YouTrack только чтение: работа с токеном трекера из bash";
                 }
+                {
+                  pattern = "*youtrack/token*";
+                  reason = "YouTrack только чтение: работа с токеном трекера из bash";
+                }
+                {
+                  pattern = "*YOUTRACK_URL*";
+                  reason = "YouTrack только чтение: запрос к трекеру через переменные окружения в обход read-only MCP";
+                }
+                {
+                  pattern = "*YOUTRACK_TOKEN*";
+                  reason = "YouTrack только чтение: токен трекера из окружения в обход read-only MCP";
+                }
               ];
               description = "Bash-команды, которые запрещены (deny с причиной)";
             };

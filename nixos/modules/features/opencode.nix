@@ -249,6 +249,23 @@ in
                   command = [ (lib.getExe config.programs.harness.mcpSearxng) ];
                   environment.SEARXNG_URL = "http://127.0.0.1:${toString osConfig.services.searx.settings.server.port}";
                 };
+                playwright = {
+                  type = "local";
+                  command = [
+                    "npx"
+                    "-y"
+                    "@playwright/mcp@0.0.86"
+                    # браузеры playwright не скачиваются: на NixOS их сборки не запускаются
+                    "--executable-path"
+                    "${pkgs.chromium}/bin/chromium"
+                    # профиль в памяти: не конфликтует с профилем chrome-devtools
+                    "--isolated"
+                    # снимки в кэш, а не в .playwright-mcp рабочего репозитория
+                    "--output-dir"
+                    "${config.xdg.cacheHome}/playwright-mcp"
+                  ];
+                  environment.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
+                };
               };
             };
 

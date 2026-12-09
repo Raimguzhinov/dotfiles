@@ -32,6 +32,7 @@
 #   postgres        локальная uc-база, read-only
 #   gh_grep         поиск кода по публичным GitHub-репозиториям
 #   chrome_devtools живой Chromium: страницы, консоль, сеть, скриншоты
+#   playwright      автоматизация браузера: снимки, клики, формы (системный Chromium)
 #   codebase_memory граф знаний индексируемых репозиториев
 #   nixos           пакеты, опции NixOS/Home Manager/nix-darwin, версии nixpkgs
 #   uc_dev
@@ -979,6 +980,23 @@ in
               "--no-performance-crux"
             ];
             env.CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS = "1";
+          };
+          playwright = {
+            description = "Playwright browser automation: accessibility snapshots, clicks, forms, screenshots";
+            command = "npx";
+            args = [
+              "-y"
+              "@playwright/mcp@0.0.86"
+              # браузеры playwright не скачиваются: на NixOS их сборки не запускаются
+              "--executable-path"
+              "${pkgs.chromium}/bin/chromium"
+              # профиль в памяти: не конфликтует с профилем chrome-devtools
+              "--isolated"
+              # снимки в кэш, а не в .playwright-mcp рабочего репозитория
+              "--output-dir"
+              "${config.xdg.cacheHome}/playwright-mcp"
+            ];
+            env.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
           };
           uc-dev = {
             command = "uc-dev";
