@@ -62,7 +62,16 @@ Modules: `harness.nix`, `pi.nix`, `opencode.nix`, `claude.nix`, `herdr.nix`,
   the package defaults (2048/4096/6144) until a measurement justifies more; the
   value becomes `thinking_token_budget` on the provider.
 - A rule a machine can check lives as a `perSystem.checks` entry, not as prose
-  (owner, 2026-11-30: "правилам в прозе AGENTS.md я бы не доверял").
+  (owner, 2026-11-30: "правилам в прозе AGENTS.md я бы не доверял"). The
+  bash-guard exists for that reason: with the rule written in AGENTS.md and a
+  soft warning in the tool, one session still ran 110 `grep`/`rg`, 11 `find` and
+  108 `cat`/`sed` through bash; a blocking tool_call changed the behaviour.
+- `yoloMode` lives in the rendered permission config, not in session state, so a
+  switch or a new session keeps it on (owner asked for that on 2026-10-22).
+- Interrupting a stuck tool: `app.interrupt` is `Escape` and aborts the model
+  run, `ctrl+c` clears the editor and exits on the second press (`keybindings.md`);
+  a bash call that waits for terminal input keeps its child running, and no
+  installed extension kills it (owner, 2026-11-30).
 - A crashed session is not revived: its work is pulled out of the transcript
   (`~/.pi/agent/sessions/`) and finished in a fresh one (2026-11-30).
 - A removal leaves no tails: after dropping an extension, its patches, its status
