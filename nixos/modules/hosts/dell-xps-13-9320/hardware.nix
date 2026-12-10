@@ -96,6 +96,11 @@
         "zswap.max_pool_percent=20"
         "zswap.shrinker_enabled=1"
         "resume_offset=64675122" # btrfs inspect-internal map-swapfile -r /swap/swapfile
+        # Samsung OLED panel (0x4163) blackouts: i915 PSR stalls leave the
+        # panel black while DRM keeps reporting connected + DPMS on and niri
+        # keeps rendering into it (observed 2026-12-10; recovered only by a
+        # DPMS off/on cycle). PSR off removes this failure class; ~1W battery.
+        "i915.enable_psr=0"
       ];
 
       # Low swappiness: prefer keeping processes in RAM, use swap only under pressure.

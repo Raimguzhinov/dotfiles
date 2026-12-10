@@ -43,7 +43,7 @@
 #   pi-lsp-extension  lsp_* (Python/pyright, Nix/nixd, TypeScript, Go/gopls, Rust/rust-analyzer)
 #   rpiv-todo         todo (план многошаговой работы)
 #   pi-herdr-subagents  subagent / subagent_resume / subagent_interrupt / subagents_list через herdr
-#   pi-add-dir, @gotgenes/pi-permission-system, pi-fff, pi-undo-redo, pi-pomodoro
+#   pi-add-dir, @gotgenes/pi-permission-system, pi-fff, pi-undo-redo
 #
 # Карта файла (секции в порядке следования)
 #   piExtensionDeps      npm-экстеншены и их версии
@@ -74,7 +74,6 @@ let
     "pi-fff" = "0.1.13";
     "pi-herdr-subagents" = "0.2.1";
     "pi-lsp-extension" = "1.4.0";
-    "pi-pomodoro" = "1.2.0";
     "pi-queue-steer-factory" = "0.17.17";
     "pi-undo-redo" = "0.1.3";
   };
@@ -222,10 +221,6 @@ let
       version = "0.24.7";
       integrity = "sha512-CdC/TqVFbXqR+C51v38hv6wOPatKEUGxa39scAeFSm98wIhZxAYonhRQPSMmfZ2w7JDI0zQDdzdmgtNk06/krQ==";
     };
-    "node_modules/pi-pomodoro" = {
-      version = "1.2.0";
-      integrity = "sha512-5We0I+72PIQ0gWm19XpJyqsIJMbuJiORsmSlFvNcmPjbcSOCU6+uR99bBMAGjiUzhlQ3igrDJ6VitKcyBZIOjA==";
-    };
     "node_modules/pi-queue-steer-factory" = {
       version = "0.17.17";
       integrity = "sha512-Tq9xNaW/WfAnGhu8PupFx6JPJh3iIM2xRcEcPi1PjWvIW1P7qa9CihwiXfNTMRj2okk9/hdoVsv6D9l1w20qaQ==";
@@ -318,7 +313,7 @@ let
           }
         );
       };
-      npmDepsHash = "sha256-0jgTGVA3kE7QR/NcR4NICYDgCDgzOH/IsCWRGcZlwMk=";
+      npmDepsHash = "sha256-Yv/7C9kmFtRT7jZy0Mi/456jTGaQp5sMUmBbgI4Lfx0=";
       npmFlags = [ "--legacy-peer-deps" ];
       dontNpmBuild = true;
 
@@ -361,21 +356,7 @@ let
           --replace-fail ' · removed on save' ' · удалится при сохранении' \
           --replace-fail '" · paused — dispatch holds here" : " · paused"' '" · пауза — отправка держится здесь" : " · пауза"' \
           --replace-fail '" · indents on save" : " · outdents on save"' '" · станет вмешательством" : " · станет дозаправкой"' \
-          --replace-fail '" · runs when idle"' '" · выполнится в простое"' \
-        # pi-pomodoro puts the raw prompt into the footer status and prints the same task
-        # twice (activity summary + 📋 focus label) with its own 200/120 char limits, which
-        # are wider than any status row. Compact status, task clamped to 28 chars:
-        #   work   🍅 ● <task> · 24:57    paused 🍅 ○ <task> · 24:57    break ☕ …
-        substituteInPlace node_modules/pi-pomodoro/pomodoro.ts \
-          --replace-fail 'normalizeTask(event.prompt)' 'normalizeTask(event.prompt.replace(/<skill[\s\S]*?<\/skill>/g, ""))' \
-          --replace-fail '  function truncateFocus' '  const MAX_STATUS_TASK_LENGTH = 28; function clampForStatus(text: string): string { return text.length > MAX_STATUS_TASK_LENGTH ? text.slice(0, MAX_STATUS_TASK_LENGTH - 1).trimEnd() + "…" : text; } function truncateFocus' \
-          --replace-fail '    const mode = state.isBreak ? "Break" : "Work";' '    const icon = state.isBreak ? "☕" : "🍅";' \
-          --replace-fail '    const focus = state.currentFocus ? " 📋 " + state.currentFocus : "";' '    const task = clampForStatus(currentActivityTask || state.currentFocus);' \
-          --replace-fail '    const marker = state.isRunning ? theme.fg("accent", "●") + " " : "";' '    const marker = theme.fg(state.isRunning ? "accent" : "dim", state.isRunning ? "●" : "○");' \
-          --replace-fail '    const paused = state.isRunning ? "" : " (paused)";' "" \
-          --replace-fail '    return marker + "[Pomodoro " + mode + "] " + time + paused + focus;' '    return icon + " " + marker + (task ? " " + task + " ·" : "") + " " + time;' \
-          --replace-fail '    const activityStatus = theme ? buildActivityStatus(theme) : "";' '    const activityStatus = ""; // patch: the task is shown by buildPomodoroStatus' \
-          --replace-fail '      activityStatus + separator + pomodoroStatus,' '      pomodoroStatus,'
+          --replace-fail '" · runs when idle"' '" · выполнится в простое"'
         substituteInPlace node_modules/pi-lsp-extension/dist/index.js \
           --replace-fail '".php": "php"' '".php": "php", ".nix": "nix"' \
           --replace-fail 'java: { command: "jdtls", args: [] }' 'java: { command: "jdtls", args: [] }, nix: { command: "nixd", args: [] }' \
@@ -1019,8 +1000,9 @@ in
 
       settingsSeed = {
         defaultProvider = "Protei";
-        defaultModel = "auto";
-        defaultThinkingLevel = "medium";
+        defaultModel = "agent_proteya";
+        # высокая ступень: без auto-роутера ничто не опускает её до medium
+        defaultThinkingLevel = "high";
         defaultTools = [ "-powershell" ];
         thinkingBudgets = {
           low = 2048;
@@ -1426,11 +1408,11 @@ in
             }
             const st = fd.getExtensionStatuses();
             const lsp = st.get("lsp") || "";
-            // V1 «приборка»: модель+ctx слева, помодора по центру, LSP+tok/s справа; тулы мостятся
+            // V1 «приборка»: модель+ctx слева, LSP+tok/s справа; тулы мостятся
             // слева ниже, статусы остальных расширений закреплены в правом нижнем углу.
             // Правый столбец стрижётся последним, чипы тулов не скрываются никогда.
-            const center = st.get("pomodoro-timer") || "";
-            const railItems = Array.from(st.entries()).filter(([k]) => k !== "lsp" && k !== "pomodoro-timer" && !k.endsWith("protei-auto")).map(([, t]) => t).filter(Boolean);
+            const center = "";
+            const railItems = Array.from(st.entries()).filter(([k]) => k !== "lsp" && !k.endsWith("protei-auto")).map(([, t]) => t).filter(Boolean);
             const chips = Array.from(toolCounts.entries()).sort(([a], [b]) => a.localeCompare(b)).map(([k, n]) => theme.fg("mdLink", k) + theme.fg("text", "×") + theme.fg("warning", n));
             const speed = v === undefined ? "" : "⚡ " + Math.round(v) + " tok/s";
             const l1c = "🪟 ctx " + theme.fg(barColor, barText);
@@ -2678,6 +2660,64 @@ in
           else
             install -m644 "${settingsSeedFile}" "$settings"
           fi
+        '';
+
+        # Ротация нужна логам и снимкам undo-redo, но не сессиям: лог permission-system
+        # доходил до 10 МБ, а state/pi-undo-redo растёт на ~120 МБ за сессию. Каталог
+        # undo-redo — один на репозиторий (ключ = sha256 от пути), поэтому ротация идёт
+        # по размеру и возрасту последнего обращения, а не по дате сессии: снимок живого
+        # репозитория нельзя трогать, иначе undo падает с "is not a git repository".
+        home.activation.piRotate = mkAfter /* bash */ ''
+          set -uo pipefail
+          log() { printf '[pi] %s\n' "$*" >&2; }
+          export PATH="${
+            lib.makeBinPath [
+              pkgs.coreutils
+              pkgs.git
+            ]
+          }:$PATH"
+
+          rotate() {
+            local file="$1" keep="$2" limit="$3" size
+            [[ -f $file ]] || return 0
+            size=$(stat -c %s "$file" 2>/dev/null) || return 0
+            (( size > limit )) || return 0
+            if tail -n "$keep" "$file" > "$file.tmp"; then
+              mv "$file.tmp" "$file"
+              log "rotated $file ($size -> $(stat -c %s "$file") bytes)"
+            else
+              rm -f "$file.tmp"
+              log "WARNING: could not rotate $file"
+            fi
+          }
+
+          rotate "$HOME/.pi/agent/mcp.log" 200 1048576
+          rotate "$HOME/.pi/agent/extensions/pi-permission-system/logs/pi-permission-system-permission-review.jsonl" 2000 2097152
+
+          state="$HOME/.pi/agent/state/pi-undo-redo/worktrees"
+          cap=2097152 # KiB, 2 ГБ
+          [[ -d $state ]] || exit 0
+          total=$(du -sk "$state" 2>/dev/null | cut -f1) || total=0
+          (( total > cap )) || exit 0
+          now=$(date +%s)
+          list=$(mktemp) || exit 0
+          for d in "$state"/*/; do
+            [[ -d $d ]] || continue
+            printf '%s %s %s\n' "$(stat -c %Y "$d")" "$(du -sk "$d" | cut -f1)" "$d" >> "$list"
+          done
+          sort -n -o "$list" "$list"
+          while read -r mtime kb path; do
+            (( total > cap )) || break
+            # снимок, к которому обращались в последние две недели, — это активный репозиторий
+            (( (now - mtime) / 86400 >= 14 )) || continue
+            if rm -rf -- "$path"; then
+              total=$(( total - kb ))
+              log "dropped undo-redo snapshot $path (''${kb} KiB)"
+            else
+              log "WARNING: could not drop $path"
+            fi
+          done < "$list"
+          rm -f "$list"
         '';
       };
     };

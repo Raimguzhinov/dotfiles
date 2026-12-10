@@ -9,6 +9,21 @@ Key quirks/helpers live in
   kernels). This lowers the chance of a local kernel rebuild on
   `flake update`.
 
+## Display (Samsung OLED `0x4163`, 3456x2160)
+
+- 2026-12-10: panel went black during use, external monitor kept working.
+  DRM reported `connected`/`dpms=On`, PWM 380/400, niri still rendered into
+  it (grim screenshot non-black), i915 logged nothing. Recovered with a full
+  DPMS cycle: `niri msg output eDP-1 off; niri msg output eDP-1 on`.
+- Most likely cause: PSR (Panel Self Refresh) stall, a known i915 bug class
+  on Samsung OLED panels. Not directly captured (debugfs needs sudo, user
+  away from the fingerprint reader). Mitigation applied:
+  `i915.enable_psr=0` in `boot.kernelParams` (`hardware.nix`). Cost: ~1W.
+- If it blacks out again after the switch: capture
+  `sudo cat /sys/kernel/debug/dri/1/eDP-1/i915_edp_psr_status` BEFORE the
+  DPMS cycle, then toggle. After reboot check `i915.enable_psr=0` in
+  `/proc/cmdline`.
+
 ## Camera (IPU6EP)
 
 - Uses `hardware.ipu6.enable = true` + `libcamera`.
