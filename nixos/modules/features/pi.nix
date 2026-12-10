@@ -907,6 +907,17 @@ in
               GITLAB_URL = "https://${config.programs.harness.internalGitHost}";
               GITLAB_TOKEN = readSecret "git/gitlab_mcp_token";
             };
+            # Запись — только через glab в bash (свой токен, обычные правила bash):
+            # сервер целиком `hidden`, а чтение открывается списком. Новая пишущая
+            # ручка сервера так остаётся недоступной, а не открывается по умолчанию.
+            exposure = "hidden";
+            toolExposure = {
+              "get_*" = "codemode";
+              "list_*" = "codemode";
+              "search_*" = "codemode";
+              compare_branches = "codemode";
+              download_job_artifacts = "codemode";
+            };
           };
           rag = {
             description = "Protei knowledge base search (LightRAG)";
@@ -2036,6 +2047,8 @@ in
         const STALE_AFTER = 8;
 
         export default function (pi: ExtensionAPI) {
+          // напоминание уже прозвучало с момента последнего обновления списка
+          let reminded = false;
           pi.on("context", (event, ctx) => {
             if (!pi.getActiveTools().includes("todo")) return;
             let tasks: Task[] = [];
@@ -2051,12 +2064,19 @@ in
               }
             }
             const open = tasks.filter((t) => t.status === "pending" || t.status === "in_progress");
-            if (open.length === 0 || since < STALE_AFTER) return;
+            // once per stall, not every context build: `since < STALE_AFTER` re-fires on each build
+            // once the list is stale, and an equality check misses the stall whenever parallel tool
+            // calls skip the value (7 → 10 never equals 8). A todo call re-arms the reminder.
+            if (since === 0) reminded = false;
+            if (open.length === 0 || reminded || since < STALE_AFTER) return;
+            reminded = true;
             const list = open.map((t) => `#''${t.id} [''${t.status}] ''${t.subject}`).join("\n");
-            const stale = `\nThe list was last updated ''${since} tool calls ago. Update it now if it is out of date.`;
+            const stale = `\nThe list was last updated ''${since} tool calls ago.`;
             const content =
               `[Todo] Open tasks:\n''${list}\n` +
-              "Keep this list current with the todo tool: set a task to in_progress when you start it, to completed right after it is done, add tasks you discover and delete tasks that no longer apply." +
+              "Keep the list in the todo tool, not in your reply: call todo only to change a task " +
+              "(in_progress when you start it, completed right after, add what you discover, delete what no longer applies). " +
+              "If a task's state is out of date, fix it with todo instead of restating it." +
               stale;
             const reminder = { role: "custom", customType: "todo-reminder", content, display: false, timestamp: Date.now() };
             return { messages: [...event.messages, reminder as (typeof event.messages)[number]] };

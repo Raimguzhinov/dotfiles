@@ -512,7 +512,7 @@
                 }
                 {
                   pattern = "*youtrack.protei.ru*";
-                  reason = "YouTrack только чтение: никаких прямых обращений к трекеру из bash";
+                  reason = "YouTrack только чтение: никаких прямых обращений к трекеру из bash. Адрес в тексте другой команды — данные, а не запрос: положи текст в файл и передай через glab api --input";
                 }
                 {
                   pattern = "*youtrackmcp*";
@@ -534,7 +534,36 @@
                   pattern = "*YOUTRACK_TOKEN*";
                   reason = "YouTrack только чтение: токен трекера из окружения в обход read-only MCP";
                 }
-              ];
+              ]
+              # Чужой репозиторий — не наша работа: правим только свой home, чужое читаем
+              # через GitLab MCP (get_*/list_*/search_*). Ссылка на чужой проект закрыта целиком:
+              # запрет по одному написанию метода обходится другим (`--method` после URL, `--method=`,
+              # `-XPOST`, неявный POST из `-f`/`--input`). Свой `raimguzhinov/home` под шаблоны не попадает.
+              # shortcut: проект, адресованный числовым id вместо пути, и `git push` в
+              # чужой remote шаблоны не ловят — перейти на разбор аргументов, когда появятся.
+              ++
+                map
+                  (pattern: {
+                    inherit pattern;
+                    reason = "Чужой репозиторий: чтение — GitLab MCP (get_*/list_*/search_*), правки — только в своём home";
+                  })
+                  (
+                    lib.concatMap
+                      (namespace: [
+                        "*projects/${namespace}%2F*"
+                        "*projects/${namespace}%2f*"
+                        "*-R ${namespace}/*"
+                        "*--repo ${namespace}/*"
+                        "*--repo=${namespace}/*"
+                      ])
+                      [
+                        "uc"
+                        "packages"
+                        "qa-stuff"
+                        "devqa-team"
+                        "distribution"
+                      ]
+                  );
               description = "Bash-команды, которые запрещены (deny с причиной)";
             };
           }
