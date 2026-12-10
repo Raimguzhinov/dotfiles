@@ -37,6 +37,15 @@ Modules: `harness.nix`, `pi.nix`, `opencode.nix`, `claude.nix`, `herdr.nix`,
   outage from a pi bug); routing stats in `~/.pi/agent/protei-auto.json`.
   pi's own runtime code is reachable: `strings -n 8 $(readlink -f $(which pi))`
   dumps the embedded JS bundle — function bodies and string literals included.
+- pi undo-redo storage: snapshots live in
+  `~/.pi/agent/state/pi-undo-redo/worktrees/<key>/`, `<key>` being a hash of
+  the repository path — one directory per repo, not per session; it grows by
+  about 120 MB per session in a big repo. `home.activation.piRotate` (`pi.nix`)
+  truncates oversized pi logs on activation and, once the state dir passes
+  2 GB, drops the snapshot directories untouched for 14 days, oldest first.
+  Never delete `<key>` of a repository you still work in: the extension then
+  fails its checkpoint with `fatal: not a git repository` until it re-creates
+  the directory; the extension's own `/undo-cleanup` is the safe manual prune.
 - protei-auto marks a provider failure without delta tokens as a broken
   backend for `CFG.brokenMs`: sticky routing skips it, the pool inverts, and
   the first `stop` clears the marker. `main` and `strict` are one backend
