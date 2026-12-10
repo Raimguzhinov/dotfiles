@@ -2694,30 +2694,36 @@ in
           rotate "$HOME/.pi/agent/mcp.log" 200 1048576
           rotate "$HOME/.pi/agent/extensions/pi-permission-system/logs/pi-permission-system-permission-review.jsonl" 2000 2097152
 
+          # exit в активации home-manager завершает весь скрипт: хуки после этого по
+          # алфавиту (setupPi) молча не выполняются. Только вложенные if.
           state="$HOME/.pi/agent/state/pi-undo-redo/worktrees"
           cap=2097152 # KiB, 2 ГБ
-          [[ -d $state ]] || exit 0
-          total=$(du -sk "$state" 2>/dev/null | cut -f1) || total=0
-          (( total > cap )) || exit 0
-          now=$(date +%s)
-          list=$(mktemp) || exit 0
-          for d in "$state"/*/; do
-            [[ -d $d ]] || continue
-            printf '%s %s %s\n' "$(stat -c %Y "$d")" "$(du -sk "$d" | cut -f1)" "$d" >> "$list"
-          done
-          sort -n -o "$list" "$list"
-          while read -r mtime kb path; do
-            (( total > cap )) || break
-            # снимок, к которому обращались в последние две недели, — это активный репозиторий
-            (( (now - mtime) / 86400 >= 14 )) || continue
-            if rm -rf -- "$path"; then
-              total=$(( total - kb ))
-              log "dropped undo-redo snapshot $path (''${kb} KiB)"
-            else
-              log "WARNING: could not drop $path"
+          if [[ -d $state ]]; then
+            total=$(du -sk "$state" 2>/dev/null | cut -f1) || total=0
+            if (( total > cap )); then
+              now=$(date +%s)
+              list=$(mktemp) || list=
+              if [[ -n ${"list:-"} ]]; then
+                for d in "$state"/*/; do
+                  [[ -d $d ]] || continue
+                  printf '%s %s %s\n' "$(stat -c %Y "$d")" "$(du -sk "$d" | cut -f1)" "$d" >> "$list"
+                done
+                sort -n -o "$list" "$list"
+                while read -r mtime kb path; do
+                  (( total > cap )) || break
+                  # снимок, к которому обращались в последние две недели, — это активный репозиторий
+                  (( (now - mtime) / 86400 >= 14 )) || continue
+                  if rm -rf -- "$path"; then
+                    total=$(( total - kb ))
+                    log "dropped undo-redo snapshot $path (''${kb} KiB)"
+                  else
+                    log "WARNING: could not drop $path"
+                  fi
+                done < "$list"
+                rm -f "$list"
+              fi
             fi
-          done < "$list"
-          rm -f "$list"
+          fi
         '';
       };
     };
