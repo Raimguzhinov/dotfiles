@@ -37,6 +37,10 @@ Modules: `harness.nix`, `pi.nix`, `opencode.nix`, `claude.nix`, `herdr.nix`,
   outage from a pi bug); routing stats in `~/.pi/agent/protei-auto.json`.
   pi's own runtime code is reachable: `strings -n 8 $(readlink -f $(which pi))`
   dumps the embedded JS bundle — function bodies and string literals included.
+- Session transcripts live per harness under home: `~/.pi/agent/sessions/<cwd-slug>/`,
+  `~/.claude/projects/<cwd-slug>/`, `~/.codex/sessions/`. Pruning them is the owner's
+  hand, never an agent's: pi's `/resume` → `Ctrl+D` (it calls `trash`) or `trash-put`.
+  `rm -rf` on a cluster directory also deletes the sessions still running in it.
 - pi undo-redo storage: snapshots live in
   `~/.pi/agent/state/pi-undo-redo/worktrees/<key>/`, `<key>` being a hash of
   the repository path — one directory per repo, not per session; it grows by
