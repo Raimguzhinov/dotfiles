@@ -52,10 +52,21 @@ Modules: `harness.nix`, `pi.nix`, `opencode.nix`, `claude.nix`, `herdr.nix`,
   (same model id, same `baseUrl`), so one failure disqualifies both —
   intended.
 - No shared system prompt (dec. 2026-12-01): agents run with stock prompts,
-  working rules live in the repo's AGENTS.md. Accepted package defaults, not
-  regressions: pi-pomodoro appends its `(REQUIRED)` block to every session's
-  system prompt and autostarts its timer; queue-steer's Alt+T lane toggle and
+  working rules live in the repo's AGENTS.md. Plugin defaults are not restated
+  in a prompt or in a doc: if the extension already does it, saying it again is
+  a no-op that costs context every turn. queue-steer's Alt+T lane toggle and
   `app.thinking.cycle` share the key in different modes and do not collide.
+- Default model and thinking level (2026-12-10): `agent_proteya` + `high`, not
+  `auto`: `protei-auto` caps its own level at `medium` (`Math.min(auto ?? 1, 2)`),
+  so a higher level in the seed alone would be dropped. `thinkingBudgets` stay at
+  the package defaults (2048/4096/6144) until a measurement justifies more; the
+  value becomes `thinking_token_budget` on the provider.
+- A rule a machine can check lives as a `perSystem.checks` entry, not as prose
+  (owner, 2026-11-30: "правилам в прозе AGENTS.md я бы не доверял").
+- A crashed session is not revived: its work is pulled out of the transcript
+  (`~/.pi/agent/sessions/`) and finished in a fresh one (2026-11-30).
+- A removal leaves no tails: after dropping an extension, its patches, its status
+  widget and its store entry go in the same commit (2026-11-30).
  - User-level skills (every repo, every agent): declared inline in
    `harness.nix` (`home.file` with a raw string, see `skills-faq`), deployed
    to `~/.agents/skills` and linked into `~/.claude/skills` by
