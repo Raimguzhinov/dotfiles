@@ -97,7 +97,6 @@
             };
             spaces = {
               "tmp" = {
-                id = "c6de089c-410d-4206-961d-ab11f988d40a";
                 icon = "👽";
                 position = 1000;
                 theme = {
@@ -114,15 +113,56 @@
                   opacity = 0.2;
                   texture = 0.3;
                 };
+                pins = {
+                  "YouTube (fun)" = {
+                    url = "https://youtube.com";
+                    isEssential = true;
+                    position = 101;
+                  };
+                  "VK Video" = {
+                    url = "https://vkvideo.ru/";
+                    isEssential = true;
+                    position = 102;
+                  };
+                };
               };
               "dev" = {
-                id = "cdd10fab-4fc5-494b-9041-325e5759195b";
                 icon = "🛠️";
                 container = containers."Work".id;
                 position = 2000;
+                pins."Local UC" = {
+                  isFolderCollapsed = true;
+                  editedTitle = true;
+                  position = 200;
+                  pins = {
+                    "UC DEV 1" = {
+                      url = "https://localhost:8443";
+                      position = 201;
+                    };
+                    "UC DEV 2" = {
+                      url = "https://localhost:28443";
+                      position = 201;
+                    };
+                    "Rapidoc" = {
+                      url = "http://localhost:8088";
+                      position = 202;
+                    };
+                    "Swagger" = {
+                      url = "http://localhost:8089";
+                      position = 202;
+                    };
+                    "LDAP DEV 1" = {
+                      url = "http://localhost:20080";
+                      position = 203;
+                    };
+                    "LDAP DEV 2" = {
+                      url = "http://localhost:22080";
+                      position = 203;
+                    };
+                  };
+                };
               };
               "nix" = {
-                id = "2441acc9-79b1-4afb-b582-ee88ce554ec0";
                 icon = "❄️";
                 container = containers."Personal".id;
                 position = 3000;
@@ -140,304 +180,177 @@
                   opacity = 0.2;
                   texture = 0.5;
                 };
+                pins = {
+                  "Nix awesome" = {
+                    isFolderCollapsed = false;
+                    editedTitle = true;
+                    position = 200;
+                    pins = {
+                      "Json2Nix" = {
+                        url = "https://stevebinary.github.io/json2nix/";
+                        position = 201;
+                      };
+                      "Vimjoyer" = {
+                        url = "https://www.vimjoyer.com";
+                        position = 202;
+                      };
+                      "Nix Packages" = {
+                        url = "https://search.nixos.org/packages";
+                        position = 203;
+                      };
+                      "Nix Options" = {
+                        url = "https://search.nixos.org/options";
+                        position = 204;
+                      };
+                      "Home Manager Options" = {
+                        url = "https://home-manager-options.extranix.com";
+                        position = 205;
+                      };
+                      "Noctalia Plugins" = {
+                        url = "https://noctalia.dev/plugins";
+                        position = 206;
+                      };
+                    };
+                  };
+                  "Homelab" = {
+                    isFolderCollapsed = false;
+                    editedTitle = true;
+                    position = 330;
+                    pins = {
+                      "User Manual" = {
+                        url = "https://orangepi.net/wp-content/uploads/2026/01/OrangePi_4_Pro_A733_User-Manual_v1.4.pdf";
+                        position = 331;
+                      };
+                      "DigitalOcean" = {
+                        url = "https://cloud.digitalocean.com";
+                        position = 332;
+                      };
+                      "Cloudflare Dash" = {
+                        url = "https://dash.cloudflare.com/6d3b9e67b5853b81731bff6d2eb89908/home";
+                        position = 333;
+                      };
+                      "FreeDNS" = {
+                        url = "https://freedns.afraid.org/";
+                        position = 334;
+                      };
+                      "Tailscale Console" = {
+                        url = "https://console.tailscale.com/admin/machines";
+                        position = 335;
+                      };
+                      "Jellyfin" = {
+                        url = "https://jellyfin.nixos.netcraze.pro/web/#/home";
+                        position = 336;
+                      };
+                      "Home Assistant" = {
+                        url = "https://homeassistant.nixos.netcraze.pro/home/overview";
+                        position = 337;
+                      };
+                      "Forgejo" = {
+                        url = "https://git.nixos.netcraze.pro/";
+                        position = 338;
+                      };
+                      "Nextcloud" = {
+                        url = "https://nextcloud.nixos.netcraze.pro/";
+                        position = 339;
+                      };
+                      "qBittorrent" = {
+                        url = "https://torrent.nixos.netcraze.pro";
+                        position = 340;
+                      };
+                    };
+                  };
+                };
               };
               "edu" = {
-                id = "78aabdad-8aae-4fe0-8ff0-2a0c6c4ccc24";
                 icon = "📚";
                 container = containers."Personal".id;
                 position = 4000;
               };
             };
             pins = {
-              "YouTube (fun)" = {
-                id = "56dee82e-0031-4a6d-987f-5e260984f6f1";
-                workspace = spaces."tmp".id;
-                url = "https://youtube.com";
-                isEssential = true;
-                position = 101;
-              };
-              "VK Video" = {
-                id = "e26521a5-8680-44b6-84fe-237eba982988";
-                workspace = spaces."tmp".id;
-                url = "https://vkvideo.ru/";
-                isEssential = true;
-                position = 102;
-              };
               "GitHub" = {
-                id = "9d8a8f91-7e29-4688-ae2e-da4e49d4a179";
                 container = containers."Work".id;
                 url = "https://github.com";
                 isEssential = true;
                 position = 101;
               };
               "YouTrack Timetrack" = {
-                id = "8af62707-0722-4049-9801-bedced343333";
                 container = containers."Work".id;
                 url = "https://youtrack.protei.ru/timesheets";
                 isEssential = true;
                 position = 102;
               };
               "Portal" = {
-                id = "fb316d70-2b5e-4c46-bf42-f4e82d635153";
                 container = containers."Work".id;
                 url = "https://portal.protei.ru";
                 isEssential = true;
                 position = 103;
               };
               "Cloud" = {
-                id = "0412dc27-50b0-436b-9672-484826c16a4a";
                 container = containers."Work".id;
                 url = "https://cloud.protei.ru";
                 isEssential = true;
                 position = 104;
               };
               "Work AI" = {
-                id = "5cb769dd-b81c-448f-8d49-db3b7b21f382";
                 container = containers."Work".id;
                 url = "https://chat.ai.protei.ru";
                 isEssential = true;
                 position = 105;
               };
               "Prosto Retro" = {
-                id = "94358878-dd2e-452a-8a5e-9d640b7a16ca";
                 container = containers."Work".id;
                 url = "https://prostoretro.ru";
                 isEssential = true;
                 position = 106;
               };
               "Mermaid" = {
-                id = "627c9c45-b667-4407-ae76-89946defcc30";
                 container = containers."Work".id;
                 url = "https://mermaid.ai";
                 isEssential = true;
                 position = 107;
               };
               "Claude" = {
-                id = "c443f4f7-053c-470c-81fe-f5d027ab7e2a";
                 container = containers."Work".id;
                 url = "https://claude.ai";
                 isEssential = true;
                 position = 108;
               };
-              "Local UC" = {
-                id = "9274bec7-62f9-410d-b069-7f473e0c2771";
-                workspace = spaces."dev".id;
-                isGroup = true;
-                isFolderCollapsed = true;
-                editedTitle = true;
-                position = 200;
-              };
-              "UC DEV 1" = {
-                id = "dafd26a1-a8a7-43d2-b35f-afd9041548c2";
-                workspace = spaces."dev".id;
-                folderParentId = pins."Local UC".id;
-                url = "https://localhost:8443";
-                position = 201;
-              };
-              "UC DEV 2" = {
-                id = "0145e878-e08b-4416-9359-f358772abfa7";
-                workspace = spaces."dev".id;
-                folderParentId = pins."Local UC".id;
-                url = "https://localhost:28443";
-                position = 201;
-              };
-              "Rapidoc" = {
-                id = "316f559c-98cc-4943-bf06-8e91cf50e2eb";
-                workspace = spaces."dev".id;
-                folderParentId = pins."Local UC".id;
-                url = "http://localhost:8088";
-                position = 202;
-              };
-              "Swagger" = {
-                id = "c9861491-6a28-4768-b8aa-f31775f8a210";
-                workspace = spaces."dev".id;
-                folderParentId = pins."Local UC".id;
-                url = "http://localhost:8089";
-                position = 202;
-              };
-              "LDAP DEV 1" = {
-                id = "a177da02-d0bb-4ba0-bd3a-b13f01d625b1";
-                workspace = spaces."dev".id;
-                folderParentId = pins."Local UC".id;
-                url = "http://localhost:20080";
-                position = 203;
-              };
-              "LDAP DEV 2" = {
-                id = "c4e42ddb-bfe1-4e65-8fc5-ecf94b8fb2f1";
-                workspace = spaces."dev".id;
-                folderParentId = pins."Local UC".id;
-                url = "http://localhost:22080";
-                position = 203;
-              };
               "Amnezia" = {
-                id = "19a42484-1174-4215-b27d-5033be52b877";
                 container = containers."Personal".id;
                 url = "https://m-1140ac3a59cf-3w5hsuiikq-ez.a.run.app/ru";
                 isEssential = true;
                 position = 101;
               };
               "Keymap Editor" = {
-                id = "5dd0715d-2a89-4ac5-9903-7e01d76c6926";
                 container = containers."Personal".id;
                 url = "https://nickcoutsos.github.io/keymap-editor/";
                 isEssential = true;
                 position = 102;
               };
               "GitHub [P]" = {
-                id = "ec908ef1-c2e6-4854-97f1-56f7c6624377";
                 container = containers."Personal".id;
                 url = "https://github.com";
                 isEssential = true;
                 position = 103;
               };
               "YouTube" = {
-                id = "4de8d683-27cd-46fa-81be-916aba7cbbf9";
                 container = containers."Personal".id;
                 url = "https://youtube.com";
                 isEssential = true;
                 position = 104;
               };
               "ChatGPT" = {
-                id = "d16715d1-32ee-42ff-9702-82484d8a1e98";
                 container = containers."Personal".id;
                 url = "https://chatgpt.com";
                 isEssential = true;
                 position = 105;
               };
               "Netcraze" = {
-                id = "45920e9d-5d99-47d9-ad36-eceb174ca236";
                 container = containers."Personal".id;
                 url = "https://nixos.netcraze.pro";
                 isEssential = true;
                 position = 106;
-              };
-              "Nix awesome" = {
-                id = "d85a9026-1458-4db6-b115-346746bcc692";
-                workspace = spaces."nix".id;
-                isGroup = true;
-                isFolderCollapsed = false;
-                editedTitle = true;
-                position = 200;
-              };
-              "Json2Nix" = {
-                id = "43b91017-599b-4335-9b12-3721b87c72b1";
-                workspace = spaces."nix".id;
-                folderParentId = pins."Nix awesome".id;
-                url = "https://stevebinary.github.io/json2nix/";
-                position = 201;
-              };
-              "Vimjoyer" = {
-                id = "f2109d9f-ce16-47ab-959b-81536692d158";
-                workspace = spaces."nix".id;
-                folderParentId = pins."Nix awesome".id;
-                url = "https://www.vimjoyer.com";
-                position = 202;
-              };
-              "Nix Packages" = {
-                id = "f8dd784e-11d7-430a-8f57-7b05ecdb4c77";
-                workspace = spaces."nix".id;
-                folderParentId = pins."Nix awesome".id;
-                url = "https://search.nixos.org/packages";
-                position = 203;
-              };
-              "Nix Options" = {
-                id = "92931d60-fd40-4707-9512-a57b1a6a3919";
-                workspace = spaces."nix".id;
-                folderParentId = pins."Nix awesome".id;
-                url = "https://search.nixos.org/options";
-                position = 204;
-              };
-              "Home Manager Options" = {
-                id = "2eed5614-3896-41a1-9d0a-a3283985359b";
-                workspace = spaces."nix".id;
-                folderParentId = pins."Nix awesome".id;
-                url = "https://home-manager-options.extranix.com";
-                position = 205;
-              };
-              "Noctalia Plugins" = {
-                id = "fcf63444-1c3d-41e6-b817-e9912ead8a95";
-                workspace = spaces."nix".id;
-                folderParentId = pins."Nix awesome".id;
-                url = "https://noctalia.dev/plugins";
-                position = 206;
-              };
-              "Homelab" = {
-                id = "34b04ba1-a70b-491c-9419-071f14395097";
-                workspace = spaces."nix".id;
-                isGroup = true;
-                isFolderCollapsed = false;
-                editedTitle = true;
-                position = 330;
-              };
-              "User Manual" = {
-                id = "39845829-9934-4048-8695-9405928dbfed";
-                workspace = spaces."nix".id;
-                folderParentId = pins."Homelab".id;
-                url = "https://orangepi.net/wp-content/uploads/2026/01/OrangePi_4_Pro_A733_User-Manual_v1.4.pdf";
-                position = 331;
-              };
-              "DigitalOcean" = {
-                id = "bfe7ef60-f6c0-4de1-80d8-aa7e16f4fe9b";
-                workspace = spaces."nix".id;
-                folderParentId = pins."Homelab".id;
-                url = "https://cloud.digitalocean.com";
-                position = 332;
-              };
-              "Cloudflare Dash" = {
-                id = "1897a9a9-928d-4daa-bf67-eea044257b02";
-                workspace = spaces."nix".id;
-                folderParentId = pins."Homelab".id;
-                url = "https://dash.cloudflare.com/6d3b9e67b5853b81731bff6d2eb89908/home";
-                position = 333;
-              };
-              "FreeDNS" = {
-                id = "2b796cb2-7299-4e33-ae8e-337aca74fb10";
-                workspace = spaces."nix".id;
-                folderParentId = pins."Homelab".id;
-                url = "https://freedns.afraid.org/";
-                position = 334;
-              };
-              "Tailscale Console" = {
-                id = "6843d4fd-1523-40e9-aec2-e69c32dcacd3";
-                workspace = spaces."nix".id;
-                folderParentId = pins."Homelab".id;
-                url = "https://console.tailscale.com/admin/machines";
-                position = 335;
-              };
-              "Jellyfin" = {
-                id = "88b7eaef-cb9b-4b1b-b365-f95571cfbd51";
-                workspace = spaces."nix".id;
-                folderParentId = pins."Homelab".id;
-                url = "https://jellyfin.nixos.netcraze.pro/web/#/home";
-                position = 336;
-              };
-              "Home Assistant" = {
-                id = "d97c8bde-655d-4795-9b2c-776bae33fa67";
-                workspace = spaces."nix".id;
-                folderParentId = pins."Homelab".id;
-                url = "https://homeassistant.nixos.netcraze.pro/home/overview";
-                position = 337;
-              };
-              "Forgejo" = {
-                id = "21e8c894-b48f-434f-a1b3-30f118fe301f";
-                workspace = spaces."nix".id;
-                folderParentId = pins."Homelab".id;
-                url = "https://git.nixos.netcraze.pro/";
-                position = 338;
-              };
-              "Nextcloud" = {
-                id = "d91fd267-30d7-48dc-8b77-b4e1ab1808c3";
-                workspace = spaces."nix".id;
-                folderParentId = pins."Homelab".id;
-                url = "https://nextcloud.nixos.netcraze.pro/";
-                position = 339;
-              };
-              "qBittorrent" = {
-                id = "2a60cfb3-7e37-490e-9b7e-0c7f38667929";
-                workspace = spaces."nix".id;
-                folderParentId = pins."Homelab".id;
-                url = "https://torrent.nixos.netcraze.pro";
-                position = 340;
               };
             };
             search = {
