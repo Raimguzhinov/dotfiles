@@ -346,6 +346,10 @@
                     action = spawn "cam-toggle";
                     hotkey-overlay.title = "Toggle camera bridge";
                   };
+                  "Mod+Shift+M" = {
+                    action = spawn "sh" "-c" "niri msg output eDP-1 off; sleep 1; niri msg output eDP-1 on";
+                    hotkey-overlay.title = "Reset internal display";
+                  };
                   "Mod+Alt+Q" = {
                     action.spawn = noctalia "session lock";
                     hotkey-overlay.title = "Lock Screen";
