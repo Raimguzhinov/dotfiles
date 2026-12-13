@@ -2735,6 +2735,9 @@ in
         home.file.".pi/agent/extensions/pi-permission-system/config.json".source = permissionConfigFile;
 
         xdg.configFile."cortexkit/aft.jsonc".source = aftJsonFile;
+        xdg.configFile."ponytail/config.json".source = toJsonFile "ponytail-config.json" {
+          defaultMode = "ultra";
+        };
 
         home.activation.setupPi = mkAfter /* bash */ ''
           set -euo pipefail
