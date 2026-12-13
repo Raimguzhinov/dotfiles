@@ -59,6 +59,7 @@
 #   piStats / piEval     статистика сессий / eval-харнес
 #   todoReminderFile     todo-напоминатель
 #   gatesFile            run_gates
+#   forkPaneFile         /fork-pane: форк текущей сессии в соседнюю панель herdr
 #   bashGuardSource      bash-guard.ts source (pre-execution блок bash code-search/read)
 #   home.file            конфиги в ~/.pi и ~/.config/cortexkit
 #   home.activation      merge settings.json (setupPi)
@@ -2401,6 +2402,97 @@ in
         }
       '';
 
+      forkPaneFile = pkgs.writeText "fork-pane.ts" /* typescript */ ''
+        import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+
+        // /fork-pane — форк текущей сессии в соседнюю панель herdr. Форк делает сам pi
+        // (--fork читает текущий jsonl и пишет новый), расширению остаются путь сессии,
+        // направление сплита и запуск pi в новой панели.
+        const MIN_WIDTH_FOR_RIGHT = 120; // обе половины остаются читаемыми (не уже 60)
+
+        const json = (out: string) => {
+          try {
+            return JSON.parse(out);
+          } catch {
+            return {};
+          }
+        };
+
+        export default function (pi: ExtensionAPI) {
+          const herdr = process.env.HERDR_BIN_PATH ?? "herdr";
+          let busy = false;
+          pi.on("agent_start", () => {
+            busy = true;
+          });
+          pi.on("agent_settled", () => {
+            busy = false;
+          });
+          const fail = (ctx: ExtensionContext, why: string, out: string) =>
+            ctx.ui.notify("fork-pane: " + why + (out.trim() ? ": " + out.trim().slice(0, 200) : ""), "error");
+
+          // agent start берёт только shell с пустой строкой, а свежий shell ещё может
+          // выполнять свой старт — ждём, пока в фокусе останется только shell.
+          const shellIsIdle = async (pane: string) => {
+            const info = await pi.exec(herdr, ["pane", "process-info", "--pane", pane], { timeout: 5000 });
+            const proc = json(info.stdout).result?.process_info;
+            const fg: { pid?: number }[] = proc?.foreground_processes ?? [];
+            return typeof proc?.shell_pid === "number" && fg.length > 0 && fg.every((p) => p?.pid === proc.shell_pid);
+          };
+
+          pi.registerCommand("fork-pane", {
+            description: "Fork this session into a new Herdr pane [right|down] [task]",
+            handler: async (args, ctx) => {
+              if (process.env.HERDR_ENV !== "1") return fail(ctx, "not running inside a Herdr pane", "");
+              const session = ctx.sessionManager.getSessionFile();
+              if (!session) return fail(ctx, "the session is not saved to disk, nothing to fork", "");
+              const rest = args.trim();
+              const head = rest.split(" ")[0].toLowerCase();
+              const asked = head === "right" || head === "down" ? head : "";
+              const task = asked === "" ? rest : rest.slice(asked.length).trim();
+
+              // Форк берётся из завершённого состояния: середина хода — это висящий
+              // toolCall, и форк начинал его доигрывать, отправляя клавиши сам себе.
+              if (busy) ctx.ui.notify("fork-pane: waiting for the running turn to finish", "info");
+              await ctx.waitForIdle();
+
+              let direction = asked === "" ? "down" : asked;
+              const self = process.env.HERDR_PANE_ID;
+              if (asked === "" && self) {
+                const layout = await pi.exec(herdr, ["pane", "layout", "--pane", self], { timeout: 5000 });
+                const panes: { pane_id?: string; rect?: { width?: number } }[] =
+                  json(layout.stdout).result?.layout?.panes ?? [];
+                const rect = panes.find((p) => p.pane_id === self)?.rect;
+                if (rect) direction = (rect.width ?? 0) >= MIN_WIDTH_FOR_RIGHT ? "right" : "down";
+              }
+
+              const split = await pi.exec(
+                herdr,
+                ["pane", "split", "--current", "--direction", direction, "--cwd", ctx.cwd, "--no-focus"],
+                { timeout: 10000 },
+              );
+              const pane = json(split.stdout).result?.pane?.pane_id;
+              if (typeof pane !== "string") return fail(ctx, "herdr did not create a pane", split.stderr + split.stdout);
+
+              // Задача уходит позиционным сообщением pi: форк начинает с дела,
+              // а не с хвоста чужого хода. Аргументы идут без шелла, кавычки безопасны.
+              const start = ["agent", "start", "fork-" + Math.random().toString(36).slice(2, 8), "--kind", "pi", "--pane", pane, "--", "--fork", session];
+              if (task !== "") start.push("--", task);
+              for (let i = 0; i < 20 && !(await shellIsIdle(pane)); i++) await new Promise((r) => setTimeout(r, 300));
+              const ran = await pi.exec(herdr, start, { timeout: 70000 });
+              if (ran.code !== 0) {
+                await pi.exec(herdr, ["pane", "close", pane], { timeout: 5000 });
+                return fail(ctx, "herdr did not start pi in " + pane, ran.stderr + ran.stdout);
+              }
+              const forked = json(ran.stdout).result?.agent?.agent_session?.value;
+              ctx.ui.notify(
+                "Forked " + (typeof forked === "string" ? forked.split("/").pop() : "the session") + " into " + pane + " (" + direction + ")",
+                "info",
+              );
+            },
+          });
+        }
+      '';
+
       bashGuardFile = pkgs.writeText "bash-guard.ts" bashGuardSource;
     in
     {
@@ -2637,6 +2729,7 @@ in
         home.file.".pi/agent/extensions/protei-auto.ts".source = proteiAutoFile;
         home.file.".pi/agent/extensions/todo-reminder.ts".source = todoReminderFile;
         home.file.".pi/agent/extensions/gates.ts".source = gatesFile;
+        home.file.".pi/agent/extensions/fork-pane.ts".source = forkPaneFile;
         home.file.".pi/agent/extensions/bash-guard.ts".source = bashGuardFile;
         home.file.".pi/agent/extensions/pi-fff.json".source = fffJsonFile;
         home.file.".pi/agent/extensions/pi-permission-system/config.json".source = permissionConfigFile;
