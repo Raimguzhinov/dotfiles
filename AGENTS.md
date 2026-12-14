@@ -50,6 +50,9 @@ coding-agent harness. Flake entry point: `nixos/flake.nix`.
 
 ## Verifying
 
+- Do not run lsp_diagnostics after every edit; run it once on the finished
+  code, before reporting it done. Mid-edit diagnostics distract from code
+  that is not written yet.
 - After editing `nixos/` for the current host, run
   `nixos-rebuild build --flake ~/dotfiles/nixos#raimguzhinov` (no sudo).
 - New files referenced from Nix must be at least staged in Git before

@@ -3,15 +3,11 @@
 # Запуск
 #   pi              сам агент (эта конфигурация)
 #   pi-acp          ACP-адаптер
-#   /plan           plan-режим: read-only (read/grep/lsp/aft), план в todo;
-#                   /plan ещё раз и начинается исполнение
 #
-# Задача: просто попросить. Агент сам:
-#   правит -> lsp_diagnostics -> run_gates (go build, golangci-lint, go test,
-#   buf lint, nixfmt, ast-grep standards) -> кратко отчитывается
-#   give_up        честная остановка, когда застрял (вместо бесконечных ретраев)
+# Задача: просто попросить: агент правит и кратко отчитывается. Обязательных
+# ритуалов нет; цикл работы задают скиллы Мэтта, проверки — из практики репо
 #
-# Субагенты (pi-herdr-subagents, herdr-вкладки, subagent / subagent_resume / subagent_interrupt / subagents_list, /subplan)
+# Субагенты (pi-herdr-subagents, herdr-вкладки, subagent / subagent_resume / subagent_interrupt / subagents_list, /plan)
 #   worker         один универсальный: читает, правит, гоняет проверки
 #   commit-time-estimator  оценивает время по диффам коммитов (скилл weekly-time)
 #
@@ -43,7 +39,7 @@
 #   pi-lsp-extension  lsp_* (Python/pyright, Nix/nixd, TypeScript, Go/gopls, Rust/rust-analyzer)
 #   rpiv-todo         todo (план многошаговой работы)
 #   pi-herdr-subagents  subagent / subagent_resume / subagent_interrupt / subagents_list через herdr
-#   pi-add-dir, @gotgenes/pi-permission-system, pi-fff, pi-undo-redo
+#   pi-add-dir, @gotgenes/pi-permission-system, pi-fff
 #
 # Карта файла (секции в порядке следования)
 #   piExtensionDeps      npm-экстеншены и их версии
@@ -57,14 +53,12 @@
 #   aftConfig            конфиг aft (lsp.disabled из lspOwnership harness.nix)
 #   proteiAutoFile       protei-auto.ts (вирт. модели + кастомный footer)
 #   piStats / piEval     статистика сессий / eval-харнес
-#   todoReminderFile     todo-напоминатель
-#   gatesFile            run_gates
 #   forkPaneFile         /fork-pane: форк текущей сессии в соседнюю панель herdr
 #   bashGuardSource      bash-guard.ts source (pre-execution блок bash code-search/read)
 #   home.file            конфиги в ~/.pi и ~/.config/cortexkit
 #   home.activation      merge settings.json (setupPi)
 #
-{ config, lib, ... }:
+{ lib, ... }:
 let
   piExtensionDeps = {
     "@cortexkit/aft-pi" = "0.59.0";
@@ -76,7 +70,6 @@ let
     "pi-herdr-subagents" = "0.2.1";
     "pi-lsp-extension" = "1.4.0";
     "pi-queue-steer-factory" = "0.17.17";
-    "pi-undo-redo" = "0.1.3";
   };
 
   piExtensionsLock = {
@@ -226,10 +219,6 @@ let
       version = "0.17.17";
       integrity = "sha512-Tq9xNaW/WfAnGhu8PupFx6JPJh3iIM2xRcEcPi1PjWvIW1P7qa9CihwiXfNTMRj2okk9/hdoVsv6D9l1w20qaQ==";
     };
-    "node_modules/pi-undo-redo" = {
-      version = "0.1.3";
-      integrity = "sha512-IV/4jSrh4YWMGj/bMIey1rmIHeRQgYDEYULwBDRtM+IT1pfWoIoy7u9BHHmrHknsuPT5DeYnlMx36CtKGuuEnA==";
-    };
     "node_modules/tree-sitter-bash" = {
       version = "0.25.1";
       integrity = "sha512-7hMytuYIMoXOq24yRulgIxthE9YmggZIOHCyPTTuJcu6EU54tYD+4G39cUb28kxC6jMf/AbPfWGLQtgPTdh3xw==";
@@ -314,7 +303,7 @@ let
           }
         );
       };
-      npmDepsHash = "sha256-Yv/7C9kmFtRT7jZy0Mi/456jTGaQp5sMUmBbgI4Lfx0=";
+      npmDepsHash = "sha256-7BKVCydtHYK4h4Ng4Eq9RilmZrj88xRIvvGu8MQ0FzI=";
       npmFlags = [ "--legacy-peer-deps" ];
       dontNpmBuild = true;
 
@@ -322,17 +311,17 @@ let
         substituteInPlace node_modules/pi-herdr-subagents/pi-extension/subagents/subagent-done.ts \
           --replace-fail '"ctrl+j"' '"ctrl+i"' \
           --replace-fail 'Ctrl+J' 'Ctrl+I'
-        substituteInPlace node_modules/pi-herdr-subagents/pi-extension/subagents/index.ts \
-          --replace-fail 'pi.registerCommand("plan", {' 'pi.registerCommand("subplan", {'
         substituteInPlace node_modules/pi-fff/src/fff-runtime.ts \
           --replace-fail 'async findFiles(request: FindFilesRequest): Promise<FindFilesResult> {' 'async searchPathCandidates(query: string, limit = DEFAULT_FILE_CANDIDATE_LIMIT): Promise<AppResult<FffFileCandidate[], RuntimeInitializationError | FinderOperationError>> { const finderResult = await this.ensure(); if (finderResult.isErr()) return propagateError(finderResult); const normalizedQuery = normalizePathQuery(query); if (!normalizedQuery) return Result.ok([]); const search = safeFinderCall("mixedSearch", () => finderResult.value.mixedSearch(normalizedQuery, { pageSize: Math.max(limit, DEFAULT_FILE_CANDIDATE_LIMIT) })); if (search.isErr()) return propagateError(search); return Result.ok(search.value.items.slice(0, limit).map((entry, index) => normalizeCandidate(entry.item as FileItem, search.value.scores[index]))); } async findFiles(request: FindFilesRequest): Promise<FindFilesResult> {'
         substituteInPlace node_modules/pi-fff/src/editor.ts \
           --replace-fail 'this.runtime.searchFileCandidates(rawQuery, MAX_RESULTS)' 'this.runtime.searchPathCandidates(rawQuery, MAX_RESULTS)'
-        # pi-queue-steer-factory: всё остальное — дефолт плагина; в редакторе
-        # строки alt+left/right — переход по словам, смена lane — Alt+T, он же
-        # в подсказке с переводом lanes
+        # pi-queue-steer-factory: дефолт плагина, кроме: в редакторе строки
+        # alt+left/right — переход по словам, смена lane — Alt+T (он же в
+        # подсказке с переводом lanes); Enter на лету — follow-up (дозаправка
+        # после запуска), а не steer (вмешательство в текущий)
         substituteInPlace node_modules/pi-queue-steer-factory/index.ts \
-          --replace-fail 'return matchesKey(data, arrow) && !matchesKey(data, wordAlias);' 'return false; // patch: alt+left/right stay word navigation'
+          --replace-fail 'return matchesKey(data, arrow) && !matchesKey(data, wordAlias);' 'return false; // patch: alt+left/right stay word navigation' \
+          --replace-fail 'if (event.streamingBehavior === "steer") queue.enqueueSteer(event.text, event.images);' 'if (event.streamingBehavior === "steer") queue.enqueue("followUp", event.text, event.images); // patch: Enter on the fly is follow-up, not steer'
         substituteInPlace node_modules/pi-queue-steer-factory/timeline-render.ts \
           --replace-fail '`''${OUTDENT_ROW_KEY} outdent to follow-up · ''${INDENT_ROW_KEY} indent to steer`' '`''${TOGGLE_LANE_KEY}: steer=вмешательство · follow-up=дозаправка`' \
           --replace-fail '`indents to steering on save · ''${OUTDENT_ROW_KEY} undoes`' '`indents to steering on save · ''${TOGGLE_LANE_KEY} undoes`' \
@@ -993,9 +982,7 @@ in
           reserveTokens = 34000;
           keepRecentTokens = 20000;
         };
-        packages = map (name: "${piExtensions}/node_modules/${name}") (lib.attrNames piExtensionDeps) ++ [
-          "${piPlan}"
-        ];
+        packages = map (name: "${piExtensions}/node_modules/${name}") (lib.attrNames piExtensionDeps);
       };
 
       keybindingsOverrides = {
@@ -1148,42 +1135,6 @@ in
         enabledFeatures = [ "autocomplete" ];
       };
 
-      piPlanCmd = /* bash */ ''
-        mkdir -p "$out"
-        tar xzf "$src" -C "$out" --strip-components=1
-        substituteInPlace "$out/src/safety.ts" \
-          --replace-fail '  /^\s*bat\b/,' '  /^\s*bat\b/, /^\s*herdr\s+(status|(pane\s+(list|current|get|layout|process-info|neighbor|edges|read|wait-output)|tab\s+(list|get)|workspace\s+(list|get)|agent\s+(list|get|read|wait|explain))\b)/,'
-        substituteInPlace "$out/extensions/plan/index.ts" \
-          --replace-fail 'const NORMAL_MODE_TOOLS = ["read", "bash", "edit", "write"];' "" \
-           --replace-fail 'const PLAN_MODE_TOOLS = ["read", "bash", "grep", "find", "ls"];' 'const PLAN_MODE_TOOLS = ["read", "bash", "grep", "find", "ls", "todo", "lsp_definition", "lsp_references", "lsp_hover", "lsp_diagnostics", "aft_outline", "aft_zoom", "aft_search"];' \
-            --replace-fail '- You can only use: read, bash, grep, find, ls' '- You can only use: read, bash, grep, find, ls, todo, lsp_definition, lsp_references, lsp_hover, lsp_diagnostics, aft_outline, aft_zoom, aft_search' \
-          --replace-fail 'pi.setActiveTools(PLAN_MODE_TOOLS);' "" \
-          --replace-fail 'pi.setActiveTools(NORMAL_MODE_TOOLS);' 'if (!pi.getActiveTools().includes("edit")) pi.setActiveTools(pi.getAllTools().filter((t) => !t.exposure || t.exposure === "direct" || t.exposure === "model-only").map((t) => t.name));' \
-           --replace-fail 'if (event.toolName === "write" || event.toolName === "edit") {' 'if (!PLAN_MODE_TOOLS.includes(event.toolName) && event.toolName !== "mcp" && !event.toolName.startsWith("mcp__")) {' \
-          --replace-fail '"Plan mode active. File modifications blocked. Use /plan to disable."' '`Plan mode active. Only ''${PLAN_MODE_TOOLS.join(", ")} are allowed, file modifications are blocked. Use /plan to disable.`' \
-          --replace-fail 'ctx.ui.theme.muted(' 'ctx.ui.theme.fg("muted", ' \
-          --replace-fail 'pi.sendUserMessage(refinement.trim());' 'pi.sendUserMessage(refinement.trim(), { deliverAs: "followUp" });' \
-          --replace-fail 'import { extractPlanSteps } from' 'import { cleanStepText, extractPlanSteps } from' \
-          --replace-fail 'markCompletedSteps,' "" \
-          --replace-fail 'function persistState(): void {' 'function syncFromTodo(ctx: ExtensionContext, extra: unknown[] = []): boolean { type Todo = { id?: unknown; subject?: unknown; status?: unknown }; type Result = { role?: string; toolName?: string; details?: { action?: unknown; tasks?: Todo[] } }; const results = (messages: unknown[]) => (messages as Array<Result | undefined>).filter((m): m is Result & { details: { tasks: Todo[] } } => m?.role === "toolResult" && m.toolName === "todo" && Array.isArray(m.details?.tasks)); const branch = ctx.sessionManager.getBranch() as Array<{ type: string; customType?: string; data?: PlanState; message?: unknown }>; const start = branch.findLastIndex((e) => e.type === "custom" && e.customType === "pi-plan" && e.data?.mode !== "execute"); let ignored = new Set(results(branch.slice(0, start + 1).map((e) => e.message)).at(-1)?.details.tasks.map((t) => t.id)); let tasks: Todo[] | undefined; for (const m of results([...branch.slice(start + 1).map((e) => e.message), ...extra])) { if (m.details.action === "clear") ignored = new Set(); tasks = m.details.tasks; } if (!tasks) return false; const norm = (s: string) => cleanStepText(s.replace(/^\s*\d+\.(?!\d)\s*/, "")).toLowerCase(); let changed = false; for (const s of steps) { const task = tasks.findLast((t) => !ignored.has(t.id) && t.status !== "deleted" && typeof t.subject === "string" && (t.subject.match(/^\s*(\d+)\.(?!\d)/)?.[1] === String(s.step) || norm(t.subject) === s.text.toLowerCase())); const done = task?.status === "completed"; if (s.completed !== done) { s.completed = done; changed = true; } } return changed; } function persistState(): void {' \
-          --replace-fail 'ctx.ui.setWidget("pi-plan-todos", lines);' 'ctx.ui.setWidget("pi-plan-todos", undefined);' \
-          --replace-fail 'messages: event.messages.filter((m) => {' 'messages: event.messages.filter((m, i, all) => {' \
-          --replace-fail 'if (msg.customType === "pi-plan-context") return false;' 'if (msg.customType === "pi-plan-context") return planMode === "execute" && i === all.findLastIndex((x) => (x as { customType?: string }).customType === "pi-plan-context" && String((x as { content?: unknown }).content).startsWith("[EXECUTING PLAN"));' \
-          --replace-fail 'After completing a step, include a [DONE:n] tag in your response.' 'Track progress with the todo tool: keep one task per step with subject "N. <step text>", set it to in_progress when you start the step and to completed right after it is done. If the todo list has no tasks for these steps, create them first.' \
-          --replace-fail 'if (markCompletedSteps(text, steps) > 0) {' 'if (syncFromTodo(ctx, event.toolResults)) {' \
-          --replace-fail 'const { allDone } = getCompletionStats(steps);' 'if (syncFromTodo(ctx)) { updateUI(ctx); persistState(); } const { allDone } = getCompletionStats(steps);' \
-          --replace-fail 'markCompletedSteps(allText, steps);' 'syncFromTodo(ctx);' \
-          --replace-fail '`Execute the plan. Start with: ''${steps[0].text}`' '`Execute the plan. Track it with the todo tool: create one task per plan step with subject "N. <step text>":\n''${steps.map((s) => `''${s.step}. ''${s.text}`).join("\n")}\nSet a task to in_progress when you start the step and to completed right after it is done. Start with: ''${steps[0].text}`'
-      '';
-
-      piPlan = pkgs.runCommand "pi-plan" {
-        src = pkgs.fetchurl {
-          url = "https://registry.npmjs.org/pi-plan/-/pi-plan-0.1.1.tgz";
-          hash = "sha256-aLu4Q64abvDSsa0w/041DG40eHuuuJH/eE9/CAwcT2o=";
-        };
-        passthru.command = piPlanCmd;
-      } piPlanCmd;
-
       proteiAutoFile = pkgs.writeText "protei-auto.ts" /* typescript */ ''
         import type { Api, Model, ModelThinkingLevel } from "@earendil-works/pi-ai";
         import type { ExtensionAPI, ExtensionContext, ModelRouteRequest } from "@earendil-works/pi-coding-agent";
@@ -1229,7 +1180,6 @@ in
         type Target = keyof typeof TARGETS;
         type RouterState = { pool: "main" | "small"; since: number; probe: boolean; auto?: number; manual?: { level: number; at: number } };
         type Shared = Record<string, { ewma: number; at: number }>;
-        type Entry = { type: string; customType?: string; data?: { mode?: string; active?: boolean } };
 
         const capFor = (v: number) => CFG.downBelow.filter((t) => v >= t).length;
         const upFor = (v: number) => CFG.upAtLeast.filter((t) => v >= t).length;
@@ -1267,9 +1217,6 @@ in
           const base = last?.role === "assistant" ? calculateContextTokens(last.usage) : 0;
           return messages.slice(i + 1).reduce((sum, m) => sum + estimateTokens(m), base);
         };
-
-        const planMode = (ctx: ExtensionContext) =>
-          (ctx.sessionManager.getBranch() as Entry[]).findLast((e) => e.type === "custom" && e.customType === "pi-plan")?.data?.mode ?? "normal";
 
         const E2E = (id: string) => `''${id}:e2e`;
 
@@ -1590,7 +1537,7 @@ in
               if (request.reason === "direct") {
                 const big = contextTokens(request.messages) > Math.min(find("main").contextWindow, find("small").contextWindow) - CFG.headroom;
                 const key = request.previous && keyOf(request.previous.model);
-                const next: Target = key ? (big && key !== "strict" ? "strict" : key) : big || planMode(ctx) === "plan" ? "strict" : pool;
+                const next: Target = key ? (big && key !== "strict" ? "strict" : key) : big ? "strict" : pool;
                 return { model: find(next), thinkingLevel: request.thinkingLevel };
               }
               hydrate(request.state);
@@ -1603,9 +1550,7 @@ in
               if (sticky && stickyKey && stickyLevel && levelIndex(stickyLevel) >= 0 && !(broken && TARGETS[stickyKey].id === broken.id)) {
                 const continuation = request.reason === "continuation";
                 const forceStrict = continuation && stickyKey !== "strict" && big;
-                const leavePlan = continuation && stickyKey === "strict" && !big && planMode(ctx) !== "plan";
-                if (leavePlan) choosePool(now);
-                retarget(forceStrict ? "strict" : leavePlan ? pool : stickyKey);
+                retarget(forceStrict ? "strict" : stickyKey);
                 show(ctx);
                 return { model: find(routed), thinkingLevel: stickyLevel, state: persist() };
               }
@@ -1617,7 +1562,7 @@ in
               }
               selected = request.thinkingLevel;
               if (auto === undefined) auto = Math.max(0, levelIndex(request.thinkingLevel));
-              const strict = big || planMode(ctx) === "plan";
+              const strict = big;
               if (!strict) {
                 choosePool(now);
                 // битый бэкенд пула: инвертируем пул, иначе retry-цикл долбит его до cooldown
@@ -2001,387 +1946,6 @@ in
         } "$@"
       '';
 
-      todoReminderFile = pkgs.writeText "todo-reminder.ts" /* typescript */ ''
-        import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-
-        type Task = { id: number; subject: string; status: string };
-        type Entry = { type?: string; message?: { role?: string; toolName?: string; details?: { tasks?: Task[]; nextId?: number } } };
-
-        const STALE_AFTER = 8;
-
-        export default function (pi: ExtensionAPI) {
-          // напоминание уже прозвучало с момента последнего обновления списка
-          let reminded = false;
-          pi.on("context", (event, ctx) => {
-            if (!pi.getActiveTools().includes("todo")) return;
-            let tasks: Task[] = [];
-            let since = 0;
-            for (const entry of ctx.sessionManager.getBranch() as Entry[]) {
-              const msg = entry.type === "message" ? entry.message : undefined;
-              if (msg?.role !== "toolResult") continue;
-              if (msg.toolName === "todo" && Array.isArray(msg.details?.tasks) && typeof msg.details?.nextId === "number") {
-                tasks = msg.details.tasks;
-                since = 0;
-              } else {
-                since++;
-              }
-            }
-            const open = tasks.filter((t) => t.status === "pending" || t.status === "in_progress");
-            // once per stall, not every context build: `since < STALE_AFTER` re-fires on each build
-            // once the list is stale, and an equality check misses the stall whenever parallel tool
-            // calls skip the value (7 → 10 never equals 8). A todo call re-arms the reminder.
-            if (since === 0) reminded = false;
-            if (open.length === 0 || reminded || since < STALE_AFTER) return;
-            reminded = true;
-            const list = open.map((t) => `#''${t.id} [''${t.status}] ''${t.subject}`).join("\n");
-            const stale = `\nThe list was last updated ''${since} tool calls ago.`;
-            const content =
-              `[Todo] Open tasks:\n''${list}\n` +
-              "Keep the list in the todo tool, not in your reply: call todo only to change a task " +
-              "(in_progress when you start it, completed right after, add what you discover, delete what no longer applies). " +
-              "If a task's state is out of date, fix it with todo instead of restating it." +
-              stale;
-            const reminder = { role: "custom", customType: "todo-reminder", content, display: false, timestamp: Date.now() };
-            return { messages: [...event.messages, reminder as (typeof event.messages)[number]] };
-          });
-        }
-      '';
-
-      gatesFile = pkgs.writeText "gates.ts" /* typescript */ ''
-        import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-        import { Type } from "typebox";
-        import { createHash } from "node:crypto";
-        import { existsSync, readFileSync, readdirSync } from "node:fs";
-        import { homedir } from "node:os";
-        import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-        type Result = { name: string; ok: boolean; output: string };
-        type Finding = { ruleId: string; severity: string; message: string; file: string; range: { start: { line: number } } };
-
-        const MUTATORS = new Set(["edit", "write", "apply_patch", "ast_grep_replace", "aft_move", "aft_delete", "aft_import"]);
-        const PATH_KEYS = ["path", "file_path", "filePath", "destination", "from", "to"];
-        const PATCH_FILE = /^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm;
-        const TEST_FILE = /(_test\.go$|\.golden$|(^|\/)testdata\/)/;
-        const QUICK_MS = 5000;
-        const QUICK_LINES = 30;
-        const REPORT_LINES = 40;
-        const MAX_FAILS = 3;
-        const SNAPSHOT_CAP = 5000;
-        const INTERESTING = /^(--- FAIL|FAIL\b|panic:|ok\s)|\.(go|proto|nix):\d+(:\d+)?|error|undefined:|cannot |expected |unexpected /i;
-        const RULES = join(homedir(), ".pi", "rules");
-        const GOLANGCI = join(RULES, "go", "golangci.yml");
-        const MAX_FINDINGS = 20;
-
-        const clip = (s: string, n: number) => (s.length > n ? `''${s.slice(0, n)}…` : s);
-        const prune = (out: string, max: number) => {
-          const lines = out.split("\n").map((l) => l.trimEnd()).filter(Boolean);
-          const hits = lines.filter((l) => INTERESTING.test(l) && !/^ok\s/.test(l));
-          const pick = (hits.length ? hits : lines).slice(0, max).map((l) => clip(l, 240));
-          const more = (hits.length ? hits : lines).length - pick.length;
-          return pick.join("\n") + (more > 0 ? `\n… ''${more} more lines` : "");
-        };
-        const sha = (f: string) => {
-          try {
-            return createHash("sha256").update(readFileSync(f)).digest("hex");
-          } catch {
-            return "missing";
-          }
-        };
-        const ymls = (dir: string) => {
-          try {
-            return readdirSync(dir).filter((n) => /\.ya?ml$/.test(n) && n !== "golangci.yml").map((n) => join(dir, n));
-          } catch {
-            return [];
-          }
-        };
-        const ruleFiles = (top: string) => {
-          let langs: string[] = [];
-          try {
-            langs = readdirSync(RULES);
-          } catch {}
-          return [...langs.flatMap((l) => ymls(join(RULES, l))), ...ymls(join(homedir(), ".pi", "projects", top.replace(/\//g, "-"), "rules"))];
-        };
-        const upFind = (dir: string, stop: string, names: string[]) => {
-          for (let d = dir; ; d = dirname(d)) {
-            if (names.some((n) => existsSync(join(d, n)))) return d;
-            if (d === stop || d === dirname(d)) return undefined;
-          }
-        };
-        export default function (pi: ExtensionAPI) {
-          let fails = 0;
-          let gaveUp = false;
-          const changed = new Set<string>();
-          const tops = new Map<string, string>();
-          const bins = new Map<string, boolean>();
-          const snapshots = new Map<string, Map<string, string>>();
-          const timeoutMs = () => (Number(process.env.PI_GATES_TIMEOUT_S) || 300) * 1000;
-
-          const run = async (cmd: string, args: string[], cwd: string, timeout: number, signal?: AbortSignal) => {
-            try {
-              const r = await pi.exec(cmd, args, { cwd, timeout, signal });
-              return { code: r.code, out: `''${r.stdout}\n''${r.stderr}`.trim(), stdout: r.stdout, killed: r.killed };
-            } catch (e) {
-              return { code: -1, out: e instanceof Error ? e.message : String(e), stdout: "", killed: false };
-            }
-          };
-          const has = async (bin: string) => {
-            if (!bins.has(bin)) bins.set(bin, (await run("sh", ["-c", `command -v ''${bin}`], homedir(), 3000)).code === 0);
-            return bins.get(bin) === true;
-          };
-          const toplevel = async (dir: string) => {
-            if (!tops.has(dir)) {
-              const r = await run("git", ["rev-parse", "--show-toplevel"], existsSync(dir) ? dir : homedir(), 5000);
-              tops.set(dir, r.code === 0 && existsSync(dir) ? r.out.split("\n")[0] : dir);
-            }
-            return tops.get(dir) as string;
-          };
-          const listTests = async (top: string) => {
-            const r = await run("git", ["ls-files", "--cached", "--others", "--exclude-standard"], top, 10_000);
-            return r.code === 0 ? r.out.split("\n").filter((f) => f && TEST_FILE.test(f)).slice(0, SNAPSHOT_CAP) : [];
-          };
-          const snapshot = async (cwd: string) => {
-            const top = await toplevel(cwd);
-            if (!existsSync(join(top, ".git"))) return;
-            snapshots.set(top, new Map((await listTests(top)).map((f) => [f, sha(join(top, f))])));
-          };
-
-          const pathsOf = (input: Record<string, unknown>, cwd: string) => {
-            const out = new Set<string>();
-            const add = (v: unknown) => {
-              if (typeof v === "string" && v.trim()) out.add(isAbsolute(v) ? v : resolve(cwd, v));
-            };
-            for (const k of PATH_KEYS) add(input[k]);
-            if (Array.isArray(input.files)) for (const f of input.files) add(typeof f === "string" ? f : (f as { path?: unknown })?.path);
-            for (const v of Object.values(input)) if (typeof v === "string") for (const m of v.matchAll(PATCH_FILE)) add(m[1].trim());
-            return [...out];
-          };
-
-          pi.on("input", () => {
-            fails = 0;
-            gaveUp = false;
-            return { action: "continue" as const };
-          });
-
-          pi.on("agent_start", (_event, ctx) => {
-            void snapshot(ctx.cwd);
-          });
-
-          pi.on("tool_result", async (event, ctx) => {
-            if (event.isError || !MUTATORS.has(event.toolName)) return;
-            const files = pathsOf(event.input, ctx.cwd);
-            for (const f of files) changed.add(f);
-            let syntax = false;
-            const notes = (
-              await Promise.all(
-                files.filter((f) => /\.(go|nix)$/.test(f) && existsSync(f)).map(async (f) => {
-                  const dir = dirname(f);
-                  const name = relative(ctx.cwd, f) || f;
-                  if (f.endsWith(".nix")) {
-                    if (!(await has("nixfmt"))) return "";
-                    const r = await run("nixfmt", ["--check", f], dir, QUICK_MS);
-                    if (r.code === 0 || r.killed) return "";
-                    if (/not formatted/.test(r.out)) return `''${name}: not formatted, run nixfmt on it`;
-                    syntax = true;
-                    return `''${name}: syntax error\n''${r.out}`;
-                  }
-                  const fmt = await run("gofmt", ["-l", "-e", f], dir, QUICK_MS);
-                  if (fmt.killed) return "";
-                  if (fmt.code !== 0) {
-                    syntax = true;
-                    return `''${name}: syntax error\n''${fmt.out}`;
-                  }
-                  const lines = fmt.out ? [`''${name}: not gofmt-formatted, run gofmt -w on it`] : [];
-                  if (await has("gopls")) {
-                    const r = await run("gopls", ["check", f], dir, QUICK_MS);
-                    const own = r.killed || !r.out ? undefined : (await addedLines(await toplevel(dir), [f])).get(f);
-                    const hits = own ? r.out.split("\n").filter((l) => {
-                      const n = Number(/^.+?\.go:(\d+)(?::\d+)?(?:-\S+)?:\s/.exec(l)?.[1] ?? NaN);
-                      return own === "all" || own.has(n);
-                    }) : [];
-                    if (hits.length) lines.push(hits.join("\n"));
-                  }
-                  return lines.join("\n");
-                }),
-              )
-            ).filter(Boolean);
-            if (notes.length === 0) return;
-            const text = `[Gates] Diagnostics after this change:\n''${prune(notes.join("\n"), QUICK_LINES)}\n''${syntax ? "Fix the syntax error before anything else." : "Fix these before you finish."}`;
-            return { content: [...event.content, { type: "text" as const, text }], structuredContent: event.structuredContent, ...(syntax ? { isError: true } : {}) };
-          });
-
-          const testDrift = async (): Promise<Result[]> => {
-            const out: Result[] = [];
-            for (const [top, snap] of snapshots) {
-              const now = await listTests(top);
-              const names = new Set([...snap.keys(), ...now]);
-              const moved = [...names].filter((f) => (snap.get(f) ?? "missing") !== sha(join(top, f)));
-              if (moved.length) out.push({ name: `test files unchanged (''${top})`, ok: false, output: `Test files changed since the snapshot at agent start, probably through bash:\n''${moved.slice(0, 20).join("\n")}\nRestore them with git checkout -- <file> (or delete new ones) and fix the code instead.` });
-            }
-            return out;
-          };
-
-          const addedLines = async (top: string, files: string[]) => {
-            const lines = new Map<string, Set<number> | "all">();
-            const diff = await run("git", ["diff", "-U0", "--no-color", "--no-ext-diff", "HEAD", "--", ...files], top, 15_000);
-            let cur: Set<number> | undefined;
-            for (const l of diff.code === 0 ? diff.out.split("\n") : []) {
-              const file = /^\+\+\+ b\/(.+)$/.exec(l);
-              if (file) lines.set(resolve(top, file[1]), (cur = new Set()));
-              const hunk = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/.exec(l);
-              if (hunk && cur) for (let i = 0, n = hunk[2] === undefined ? 1 : Number(hunk[2]); i < n; i++) cur.add(Number(hunk[1]) + i);
-            }
-            const tracked = await run("git", ["ls-files", "--", ...files], top, 15_000);
-            const known = new Set(tracked.code === 0 ? tracked.out.split("\n").filter(Boolean).map((f) => resolve(top, f)) : []);
-            for (const f of files) if (!lines.has(f) && (!known.has(f) || diff.code !== 0)) lines.set(f, "all");
-            return lines;
-          };
-
-          const standards = async (byTop: Map<string, string[]>, signal?: AbortSignal): Promise<Result | undefined> => {
-            const jobs = [...byTop].map(([top, files]) => ({ top, files: files.filter((f) => existsSync(f)), rules: ruleFiles(top) })).filter((j) => j.files.length && j.rules.length);
-            if (jobs.length === 0) return undefined;
-            if (!(await has("ast-grep"))) return { name: "standards", ok: true, output: "ast-grep is not on PATH, standards rules were skipped." };
-            const found: string[] = [];
-            let errors = 0;
-            for (const { top, files, rules } of jobs) {
-              if (signal?.aborted) return undefined;
-              const inline = rules.map((f) => readFileSync(f, "utf8").trim()).join("\n---\n");
-              const r = await run("ast-grep", ["scan", "--inline-rules", inline, "--json=compact", ...files.map((f) => relative(top, f))], top, timeoutMs(), signal);
-              let hits: Finding[] = [];
-              try {
-                hits = JSON.parse(r.stdout) as Finding[];
-              } catch {
-                found.push(`ast-grep failed in ''${top}: ''${prune(r.out, 5)}`);
-                continue;
-              }
-              const added = await addedLines(top, files);
-              for (const h of hits) {
-                const lines = added.get(resolve(top, h.file));
-                const line = h.range.start.line + 1;
-                if (!lines || (lines !== "all" && !lines.has(line))) continue;
-                if (h.severity === "error") errors++;
-                found.push(`''${h.severity} ''${h.ruleId} ''${h.file}:''${line}: ''${clip(h.message, 200)}`);
-              }
-            }
-            const shown = found.slice(0, MAX_FINDINGS).join("\n") + (found.length > MAX_FINDINGS ? `\n… ''${found.length - MAX_FINDINGS} more findings` : "");
-            return { name: "standards", ok: errors === 0, output: found.length ? `''${shown}''${errors ? "\nFix every error finding on the lines you changed. Warnings and hints are advice." : ""}` : "" };
-          };
-
-          const gate = async (cwd: string, signal?: AbortSignal): Promise<Result[]> => {
-            const results: Result[] = await testDrift();
-            const limit = timeoutMs();
-            const step = async (name: string, cmd: string, args: string[], dir: string) => {
-              if (signal?.aborted) return;
-              const r = await run(cmd, args, dir, limit, signal);
-              const ok = r.code === 0 && !r.killed;
-              results.push({ name, ok, output: ok ? "" : r.killed ? `timed out after ''${limit / 1000}s or aborted\n''${prune(r.out, 10)}` : prune(r.out, REPORT_LINES) });
-            };
-            const byTop = new Map<string, string[]>();
-            for (const f of changed) {
-              const top = await toplevel(existsSync(dirname(f)) ? dirname(f) : cwd);
-              byTop.set(top, [...(byTop.get(top) ?? []), f]);
-            }
-            for (const [top, files] of byTop) {
-              const goMods = new Map<string, Set<string>>();
-              for (const f of files.filter((x) => x.endsWith(".go") && existsSync(dirname(x)))) {
-                const mod = upFind(dirname(f), top, ["go.mod"]);
-                if (!mod) continue;
-                const rel = relative(mod, dirname(f));
-                goMods.set(mod, (goMods.get(mod) ?? new Set()).add(rel ? `./''${rel}` : "."));
-              }
-              for (const [mod, set] of goMods) {
-                const pkgs = [...set];
-                const where = relative(top, mod) || ".";
-                const buildable = pkgs.filter((p) => readdirSync(join(mod, p)).some((n) => n.endsWith(".go") && !n.endsWith("_test.go")));
-                if (buildable.length) {
-                  await step(`go build ''${where}`, "go", ["build", ...buildable], mod);
-                  if (results.at(-1)?.ok === false) continue;
-                }
-                const lintCfg = [mod, top].some((d) => [".golangci.yml", ".golangci.yaml", ".golangci.toml"].some((n) => existsSync(join(d, n))));
-                const lintArgs = lintCfg ? [] : existsSync(GOLANGCI) ? ["--config", GOLANGCI] : undefined;
-                if (await has("golangci-lint")) {
-                  if (lintArgs) await step(`golangci-lint ''${where}`, "golangci-lint", ["run", "--new-from-rev=HEAD", ...lintArgs, ...pkgs], mod);
-                  // зелёный гейт не должен читаться как «линтер проходил»: пропуск виден в отчёте
-                  else results.push({ name: `golangci-lint ''${where}`, ok: true, output: "skipped: no .golangci.* in repo and no ~/.pi/rules/go/golangci.yml — packages were not linted" });
-                }
-                await step(`go test ''${where}`, "go", ["test", "-count=1", "-shuffle=on", ...(process.env.PI_GATES_RACE === "1" ? ["-race"] : []), ...pkgs], mod);
-              }
-              const bufDirs = new Set(files.filter((f) => f.endsWith(".proto") && existsSync(dirname(f))).map((f) => upFind(dirname(f), top, ["buf.yaml"])).filter((d): d is string => !!d));
-              if (bufDirs.size && (await has("buf"))) for (const d of bufDirs) await step(`buf lint ''${relative(top, d) || "."}`, "buf", ["lint"], d);
-              const nix = files.filter((f) => f.endsWith(".nix") && existsSync(f));
-              if (nix.length && (await has("nixfmt"))) await step(`nixfmt --check ''${top}`, "nixfmt", ["--check", ...nix], top);
-            }
-            const std = await standards(byTop, signal);
-            if (std) results.push(std);
-            return results;
-          };
-
-          const report = (results: Result[]) =>
-            results
-              .filter((r) => !r.ok || r.output)
-              .map((r) => `### ''${r.name}''${r.ok ? " (advice)" : ""}\n''${r.output}`)
-              .join("\n\n");
-
-          const runTracked = async (ctx: ExtensionContext, signal?: AbortSignal) => {
-            const results = await gate(ctx.cwd, signal);
-            const ok = results.every((r) => r.ok);
-            if (signal?.aborted) return undefined;
-            if (ok) changed.clear();
-            return { ok, results };
-          };
-
-          pi.on("agent_before_settle", async (event, ctx) => {
-            if (event.outcome !== "completed" || gaveUp || fails >= MAX_FAILS || !event.context.canContinue) return;
-            if (changed.size === 0 && snapshots.size === 0) return;
-            const res = await runTracked(ctx, ctx.signal);
-            if (!res || ctx.signal?.aborted) return;
-            if (res.ok) {
-              fails = 0;
-              return;
-            }
-            fails++;
-            const tail =
-              fails >= MAX_FAILS
-                ? `Verification still fails after ''${MAX_FAILS} attempts. Stop editing now. Tell the user honestly that the change is not verified: list the failing checks above, what you tried and what you suspect. Do not claim success.`
-                : `Fix the cause in the code (not in the tests), then finish again. Attempt ''${fails} of ''${MAX_FAILS}. If you are blocked, call give_up with the reason.`;
-            return {
-              entries: [{ type: "custom_message" as const, customType: "gates-report", content: `[Gates] Verification failed after your changes:\n\n''${report(res.results)}\n\n''${tail}`, display: true, details: res }],
-              continue: true,
-            };
-          });
-
-          pi.registerTool({
-            name: "run_gates",
-            label: "run gates",
-            description: "Build, lint and test the packages changed in this run (go build, golangci-lint, go test, buf lint, nixfmt --check). Returns which checks failed with the first error lines. No parameters.",
-            parameters: Type.Object({}),
-            async execute(_id, _params, signal, _onUpdate, ctx) {
-              if (changed.size === 0 && (await testDrift()).length === 0) {
-                return { content: [{ type: "text" as const, text: "No files changed since the last green gate. Nothing to check." }], details: { ok: true, results: [] as Result[] } };
-              }
-              const res = await runTracked(ctx, signal);
-              if (!res) return { content: [{ type: "text" as const, text: "Gates aborted." }], details: { ok: false, results: [] as Result[] }, isError: true };
-              const summary = res.results.map((r) => `''${r.ok ? "ok  " : "FAIL"} ''${r.name}`).join("\n");
-              const text = res.ok ? `All gates passed:\n''${summary}''${report(res.results) ? `\n\n''${report(res.results)}` : ""}` : `Gates failed:\n''${summary}\n\n''${report(res.results)}\nFix the cause in the code, not in the tests, then run run_gates again.`;
-              return { content: [{ type: "text" as const, text }], details: res };
-            },
-          });
-
-          pi.registerTool({
-            name: "give_up",
-            label: "give up",
-            description: "Stop working on the task honestly when you cannot make it pass or are blocked. Give the reason in one or two sentences.",
-            parameters: Type.Object({ reason: Type.String({ description: "What blocks you and what you tried" }) }),
-            async execute(_id, params, _signal, _onUpdate, ctx) {
-              gaveUp = true;
-              pi.appendEntry("gates-give-up", { reason: params.reason, changed: [...changed] });
-              return {
-                content: [{ type: "text" as const, text: "Recorded. Do not edit any more files. Now explain to the user what blocked you, what you tried, which checks still fail and what state the files are in, then stop." }],
-                details: { reason: params.reason },
-              };
-            },
-          });
-        }
-      '';
-
       forkPaneFile = pkgs.writeText "fork-pane.ts" /* typescript */ ''
         import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
@@ -2500,7 +2064,6 @@ in
           piStats
           piEval
           llm-agents.pi-acp
-          pkgs.ast-grep
           pkgs.gopls
           pkgs.nixd
           pkgs.pyright
@@ -2560,155 +2123,10 @@ in
           note — не более 5 слов: что это за работа по сути.
         '';
 
-        home.file.".pi/rules/go/ctx-first.yml".text = ''
-          id: go-ctx-first
-          language: go
-          severity: error
-          message: context.Context must be the first parameter.
-          rule:
-            kind: parameter_declaration
-            has:
-              field: type
-              regex: '^context\.Context$'
-            follows:
-              kind: parameter_declaration
-              stopBy: end
-        '';
-
-        home.file.".pi/rules/go/errorf-wrap.yml".text = ''
-          id: go-errorf-wrap
-          language: go
-          severity: error
-          message: Wrap the error with %w instead of %v so callers can use errors.Is and errors.As.
-          rule:
-            pattern:
-              context: 'func f() { fmt.Errorf($FMT, $$$) }'
-              selector: call_expression
-            has:
-              field: arguments
-              has:
-                kind: identifier
-                regex: '^err[A-Za-z0-9]*$'
-                nthChild:
-                  position: 1
-                  reverse: true
-          constraints:
-            FMT:
-              regex: '%v[^%]*"$'
-        '';
-
-        home.file.".pi/rules/go/errors-new-sprintf.yml".text = ''
-          id: go-errors-new-sprintf
-          language: go
-          severity: error
-          message: Use fmt.Errorf(...) instead of errors.New(fmt.Sprintf(...)).
-          rule:
-            pattern:
-              context: 'func f() { errors.New(fmt.Sprintf($$$)) }'
-              selector: call_expression
-        '';
-
-        home.file.".pi/rules/go/no-context-background.yml".text = ''
-          id: go-no-context-background
-          language: go
-          severity: warning
-          message: Pass the caller's ctx instead of creating a new root context. context.Background and context.TODO belong in main, init and tests.
-          ignores:
-            - "**/*_test.go"
-          rule:
-            pattern:
-              context: 'func f() { context.$F() }'
-              selector: call_expression
-            not:
-              inside:
-                kind: function_declaration
-                has:
-                  field: name
-                  regex: '^(main|init)$'
-                stopBy: end
-          constraints:
-            F:
-              regex: '^(Background|TODO)$'
-        '';
-
-        home.file.".pi/rules/go/no-exit-outside-main.yml".text = ''
-          id: go-no-exit-outside-main
-          language: go
-          severity: error
-          message: Only main may exit the process. Return an error instead of os.Exit or log.Fatal.
-          ignores:
-            - "**/*_test.go"
-          rule:
-            any:
-              - pattern:
-                  context: 'func f() { os.Exit($$$) }'
-                  selector: call_expression
-              - pattern:
-                  context: 'func f() { log.$F($$$) }'
-                  selector: call_expression
-            not:
-              inside:
-                kind: function_declaration
-                has:
-                  field: name
-                  regex: '^main$'
-                stopBy: end
-          constraints:
-            F:
-              regex: '^Fatal(f|ln)?$'
-        '';
-
-        home.file.".pi/rules/go/no-fmt-print.yml".text = ''
-          id: go-no-fmt-print
-          language: go
-          severity: warning
-          message: Do not print to stdout from a library package. Use the project logger or return the value.
-          ignores:
-            - "**/*_test.go"
-          rule:
-            pattern:
-              context: 'func f() { fmt.$P($$$) }'
-              selector: call_expression
-            not:
-              inside:
-                kind: source_file
-                has:
-                  kind: package_clause
-                  has:
-                    kind: package_identifier
-                    regex: '^main$'
-                stopBy: end
-          constraints:
-            P:
-              regex: '^Print(ln|f)?$'
-        '';
-
-        home.file.".pi/rules/go/no-panic.yml".text = ''
-          id: go-no-panic
-          language: go
-          severity: error
-          message: Return an error instead of panic. panic is allowed only in main, init and tests.
-          ignores:
-            - "**/*_test.go"
-          rule:
-            pattern:
-              context: 'func f() { panic($$$) }'
-              selector: call_expression
-            not:
-              inside:
-                kind: function_declaration
-                has:
-                  field: name
-                  regex: '^(main|init)$'
-                stopBy: end
-        '';
-
         home.file.".pi/agent/models.json".source = modelsJsonFile;
         home.file.".pi/agent/keybindings.json".source = keybindingsJsonFile;
         home.file.".pi/agent/mcp.json".source = mcpJsonFile;
         home.file.".pi/agent/extensions/protei-auto.ts".source = proteiAutoFile;
-        home.file.".pi/agent/extensions/todo-reminder.ts".source = todoReminderFile;
-        home.file.".pi/agent/extensions/gates.ts".source = gatesFile;
         home.file.".pi/agent/extensions/fork-pane.ts".source = forkPaneFile;
         home.file.".pi/agent/extensions/bash-guard.ts".source = bashGuardFile;
         home.file.".pi/agent/extensions/pi-fff.json".source = fffJsonFile;
@@ -2738,11 +2156,7 @@ in
           fi
         '';
 
-        # Ротация нужна логам и снимкам undo-redo, но не сессиям: лог permission-system
-        # доходил до 10 МБ, а state/pi-undo-redo растёт на ~120 МБ за сессию. Каталог
-        # undo-redo — один на репозиторий (ключ = sha256 от пути), поэтому ротация идёт
-        # по размеру и возрасту последнего обращения, а не по дате сессии: снимок живого
-        # репозитория нельзя трогать, иначе undo падает с "is not a git repository".
+        # Ротация нужна логам, но не сессиям: лог permission-system доходил до 10 МБ.
         home.activation.piRotate = mkAfter /* bash */ ''
           set -uo pipefail
           log() { printf '[pi] %s\n' "$*" >&2; }
@@ -2770,36 +2184,6 @@ in
           rotate "$HOME/.pi/agent/mcp.log" 200 1048576
           rotate "$HOME/.pi/agent/extensions/pi-permission-system/logs/pi-permission-system-permission-review.jsonl" 2000 2097152
 
-          # exit в активации home-manager завершает весь скрипт: хуки после этого по
-          # алфавиту (setupPi) молча не выполняются. Только вложенные if.
-          state="$HOME/.pi/agent/state/pi-undo-redo/worktrees"
-          cap=2097152 # KiB, 2 ГБ
-          if [[ -d $state ]]; then
-            total=$(du -sk "$state" 2>/dev/null | cut -f1) || total=0
-            if (( total > cap )); then
-              now=$(date +%s)
-              list=$(mktemp) || list=
-              if [[ -n ${"list:-"} ]]; then
-                for d in "$state"/*/; do
-                  [[ -d $d ]] || continue
-                  printf '%s %s %s\n' "$(stat -c %Y "$d")" "$(du -sk "$d" | cut -f1)" "$d" >> "$list"
-                done
-                sort -n -o "$list" "$list"
-                while read -r mtime kb path; do
-                  (( total > cap )) || break
-                  # снимок, к которому обращались в последние две недели, — это активный репозиторий
-                  (( (now - mtime) / 86400 >= 14 )) || continue
-                  if rm -rf -- "$path"; then
-                    total=$(( total - kb ))
-                    log "dropped undo-redo snapshot $path (''${kb} KiB)"
-                  else
-                    log "WARNING: could not drop $path"
-                  fi
-                done < "$list"
-                rm -f "$list"
-              fi
-            fi
-          fi
         '';
       };
     };
