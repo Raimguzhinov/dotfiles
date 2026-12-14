@@ -137,12 +137,20 @@ The physical model a virtual model currently resolves to and that actually runs 
 _Avoid_: target model, resolved model, "the real model"
 
 **steer**:
-The queue lane of pi-queue-steer-factory that joins the agent's in-flight run: вмешательство в текущий запуск.
+A pi delivery mode (`deliverAs: "steer"`, pi's default) that joins the agent's in-flight run: delivered after the current turn's tool calls, before the next LLM call — вмешательство в текущий запуск.
 _Avoid_: interrupt, steering message
 
 **follow-up**:
-The queue lane of pi-queue-steer-factory that waits for the current run to end: дозаправка после запуска.
+A pi delivery mode (`deliverAs: "followUp"`) that waits until the agent has no more tool calls before delivery — дозаправка после запуска. pi-queue-steer-factory sets these modes for interactively typed input.
 _Avoid_: followup, pending message
+
+**next-turn**:
+A pi delivery mode (`deliverAs: "nextTurn"`) queued for the next user prompt; neither interrupts a run nor triggers one.
+_Avoid_: queue, deferred message
+
+**completion wake**:
+The moment a finished subagent's result wakes its parent session. Its delivery mode is the `deliverAs` on that result injection; pi-subagents defaults it to **steer** — the mode is baked into its bundled code — so a child can cut into the parent's in-flight turn.
+_Avoid_: result notification, callback
 
 **footer**:
 pi's status line at the bottom of the screen. A custom setExtensionFooter fully replaces the native footer (which would show the git branch and extension statuses), so extension statuses have to be drawn by hand.

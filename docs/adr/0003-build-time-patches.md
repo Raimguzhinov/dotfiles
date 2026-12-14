@@ -2,11 +2,11 @@
 
 A `sed` patch applied to an already-installed npm package fails **silently** when an upstream update drifts the patched strings, and the agent then runs unpatched without anyone noticing.
 
-We decided that packages which need a source patch are built at **build time** instead: the package is fetched as a pinned npm tarball, the substitutions are applied inline in Nix with `substituteInPlace --replace-fail`, and the agent config references the patched package as a store path. The live patches — `pi-fff` (find-path fix), `pi-lsp-extension` (nix language + project-marker auto-start), `pi-herdr-subagents` (widget key), `pi-queue-steer-factory` (lane keys and follow-up default lane in the row editor, Russian lane hint in the edit-mode help line) — sit in `mkPiExtensions` postConfigure as one `pi-extensions` npm bundle.
+We decided that packages which need a source patch are built at **build time** instead: the package is fetched as a pinned npm tarball, the substitutions are applied inline in Nix with `substituteInPlace --replace-fail`, and the agent config references the patched package as a store path. The live patches — `pi-fff` (find-path fix), `pi-lsp-extension` (nix language + project-marker auto-start), `pi-queue-steer-factory` (lane keys and follow-up default lane in the row editor, Russian lane hint in the edit-mode help line) — sit in `mkPiExtensions` postConfigure as one `pi-extensions` npm bundle.
 
 No `.patch` files: the repo keeps its "no standalone code files" rule. The inline-in-Nix vendored build is already used by `pi-acp` (a plain build from source, no patch).
 
-**Legacy exception, resolved.** `pi-fff`, `pi-lsp-extension`, and `pi-herdr-subagents` were originally patched with `sed` at activation time (a `grep` pre-check plus a `WARNING` log when a substitution did not apply). They migrated to the build-time pattern in 3ca31e8, and the fourth historical patch (`pi-permission-system`) was removed together with the package swap in ADR-0006. No activation-time `sed` patch remains in the repo.
+**Legacy exception, resolved.** `pi-fff`, `pi-lsp-extension`, and `pi-herdr-subagents` were originally patched with `sed` at activation time (a `grep` pre-check plus a `WARNING` log when a substitution did not apply). They migrated to the build-time pattern in 3ca31e8. Two of the four historical patches then left with their package: `pi-permission-system` in ADR-0006, and `pi-herdr-subagents` (widget key) when its package was replaced by `pi-subagents` in ADR-0012. No activation-time `sed` patch remains in the repo.
 
 Considered options:
 

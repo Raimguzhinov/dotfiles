@@ -7,9 +7,9 @@
 # Задача: просто попросить: агент правит и кратко отчитывается. Обязательных
 # ритуалов нет; цикл работы задают скиллы Мэтта, проверки — из практики репо
 #
-# Субагенты (pi-herdr-subagents, herdr-вкладки, subagent / subagent_resume / subagent_interrupt / subagents_list, /plan)
-#   worker         один универсальный: читает, правит, гоняет проверки
-#   commit-time-estimator  оценивает время по диффам коммитов (скилл weekly-time)
+# Субагенты (pi-subagents: subagent / runs / bg_wait / /subagent-cost; wake=steer, followUp отложен — ADR-0012)
+#   встроенные     scout, researcher, worker, reviewer, oracle, delegate, evidence-auditor
+#   свои (pi.nix)  worker, commit-time-estimator
 #
 # Скиллы (~/.agents/skills, общий для всех агентов магазин,
 #   обновляется harness.nix при каждом switch, вызов /skill:<имя>)
@@ -38,7 +38,7 @@
 #   aft-pi            aft_search / aft_outline / aft_zoom / codemode
 #   pi-lsp-extension  lsp_* (Python/pyright, Nix/nixd, TypeScript, Go/gopls, Rust/rust-analyzer)
 #   rpiv-todo         todo (план многошаговой работы)
-#   pi-herdr-subagents  subagent / subagent_resume / subagent_interrupt / subagents_list через herdr
+#   pi-subagents  делегирование + fan-out: subagent / runs / bg_wait / /subagent-cost
 #   pi-add-dir, @gotgenes/pi-permission-system, pi-fff
 #
 # Карта файла (секции в порядке следования)
@@ -68,9 +68,9 @@ let
     "@juicesharp/rpiv-todo" = "2.12.0";
     "pi-add-dir" = "1.3.1";
     "pi-fff" = "0.1.13";
-    "pi-herdr-subagents" = "0.2.1";
     "pi-lsp-extension" = "1.4.0";
     "pi-queue-steer-factory" = "0.17.17";
+    "pi-subagents" = "0.90.0";
   };
 
   piExtensionsLock = {
@@ -85,6 +85,7 @@ let
     "node_modules/@cortexkit/aft-linux-x64" = {
       version = "0.59.0";
       integrity = "sha512-zbt9EL2rmC5ca+5evghb7AoxaXUPkIDVLQmR7aE6VKA1NKT7gNhO/g1FEnX315CLmpWtGnwZeO1qpZvKSfRrvg==";
+      dependencies = { };
       optional = true;
     };
     "node_modules/@cortexkit/aft-pi" = {
@@ -103,14 +104,17 @@ let
     "node_modules/@cortexkit/subc-client" = {
       version = "0.20.0";
       integrity = "sha512-nH0A6QFFYD/ac7cDfUX9fL9jRWK/XjKz84IDFlUu5Rq1cvqYML3l/iY9RduT0lLTMbvcnmawT9v9NqbxlDvE5w==";
+      dependencies = { };
     };
     "node_modules/@dietrichgebert/ponytail" = {
       version = "5.3.3";
       integrity = "sha512-Gq0ESMi1ZkcY+dvH1dyhOzR3+pYQ/LGW39E4dExcCzhaLe1AMPE43sPrW/JbEiaC986dUWeSzs97WfTABLkdDg==";
+      dependencies = { };
     };
     "node_modules/@ff-labs/fff-bin-linux-x64-gnu" = {
       version = "0.9.6";
       integrity = "sha512-OdROw237Ne7qy3HbTB78eovQMusccJ0PhRNAB6AmFuo+MiAzi1AdYs9iTAPYHqEH3uwEu0fdVFo9GTZcdnm03g==";
+      dependencies = { };
       optional = true;
     };
     "node_modules/@ff-labs/fff-node" = {
@@ -132,9 +136,17 @@ let
         "zod" = "^4.4.3";
       };
     };
+    "node_modules/@js-temporal/polyfill" = {
+      version = "0.5.1";
+      integrity = "sha512-hloP58zRVCRSpgDxmqCWJNlizAlUgJFqG2ypq79DCvyv9tHjRYMDOcPFjzfl/A1/YxDvRCZz8wvZvmapQnKwFQ==";
+      dependencies = {
+        "jsbi" = "^4.3.0";
+      };
+    };
     "node_modules/@juicesharp/rpiv-config" = {
-      version = "2.13.9";
-      integrity = "sha512-wCy7w4PNi+9pVD5gsbsIxq6ysdoFKXGPIQfOICyITW/+Jg6OGlFZa/tG99J9OZvTHDM8ZwUvqXNrFRsU6Z8NTQ==";
+      version = "2.16.0";
+      integrity = "sha512-T4nN/hlBYhPABUZubxDUj6nW0i+aRBjagHy3GmqJcEzHVpnLMR32V7EDDAwV7d98nmOkcuSdQi7RZPtMwt6VpA==";
+      dependencies = { };
     };
     "node_modules/@juicesharp/rpiv-todo" = {
       version = "2.12.0";
@@ -146,15 +158,23 @@ let
     "node_modules/@yuuang/ffi-rs-linux-x64-gnu" = {
       version = "1.3.7";
       integrity = "sha512-upEz1Q98T51x2In872fsjgHCJbE3e8r9JxhJD+5NvSMk6BpieYWRodTbsMxV6oKWmfl12loKwF2j4OBSWKl0lA==";
+      dependencies = { };
       optional = true;
+    };
+    "node_modules/acorn" = {
+      version = "8.18.0";
+      integrity = "sha512-lGq+9yr1/GuAWaVYIHRjvvySG5/4VfKIvC8EWxStPdcDh/Ka7FG3twP6v4d5BkravUilhIAsG4Qj83t02LWUPQ==";
+      dependencies = { };
     };
     "node_modules/array-timsort" = {
       version = "1.0.3";
       integrity = "sha512-/+3GRL7dDAGEfM6TseQk/U+mi18TU2Ms9I3UlLdUMhz2hbvGNTKdj9xniwXfUqgYhHxRx0+8UnKkvlNwVU+cWQ==";
+      dependencies = { };
     };
     "node_modules/better-result" = {
       version = "2.10.0";
       integrity = "sha512-oQhh0y1qo2/ZKdAAEvHZAqKKiHOFU5k/bW96fE2ScgQOVkJRiHwB+nOS1SgFsYqRlxMDWvefXi9Q3px7QvgNDw==";
+      dependencies = { };
     };
     "node_modules/comment-json" = {
       version = "5.0.0";
@@ -167,29 +187,45 @@ let
     "node_modules/diff" = {
       version = "8.0.4";
       integrity = "sha512-DPi0FmjiSU5EvQV0++GFDOJ9ASQUVFh5kD+OzOnYdi7n3Wpm9hWWGfB/O2blfHcMVTL5WkQXSnRiK9makhrcnw==";
+      dependencies = { };
     };
     "node_modules/esprima" = {
       version = "4.0.1";
       integrity = "sha512-eGuFFw7Upda+g4p+QHvnW0RyTX/SVeJBDM/gCtMARO0cLuT2HcEKnTPvhjV6aGeqrCB/sbNop0Kszm0jsaWU4A==";
+      dependencies = { };
     };
     "node_modules/ffi-rs" = {
       version = "1.3.7";
       integrity = "sha512-5MMZQS2t/6f/ec3sx0f51gBcKGZPGfolPAW04lvLOSYnr7gmOKs8YzH1Rh+34WGO+VtcgcTuxaUUoJLcR4Tirg==";
+      dependencies = { };
       optionalDependencies = {
         "@yuuang/ffi-rs-linux-x64-gnu" = "1.3.7";
       };
     };
+    "node_modules/jiti" = {
+      version = "2.7.0";
+      integrity = "sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==";
+      dependencies = { };
+    };
+    "node_modules/jsbi" = {
+      version = "4.3.2";
+      integrity = "sha512-9fqMSQbhJykSeii05nxKl4m6Eqn2P6rOlYiS+C5Dr/HPIU/7yZxu5qzbs40tgaFORiw2Amd0mirjxatXYMkIew==";
+      dependencies = { };
+    };
     "node_modules/node-addon-api" = {
       version = "8.9.2";
       integrity = "sha512-VijLXbi3UACN69I0JVXJsX4tjACjNoQDgv2gTF6sx2wWEi8tkSg2eX8p5gSIFi8z2+DL3oHmY6OyKce38SDolg==";
+      dependencies = { };
     };
     "node_modules/node-gyp-build" = {
       version = "4.8.4";
       integrity = "sha512-LA4ZjwlnUblHVgq0oBF3Jl/6h/Nvs5fzBLwdEF4nuxnFdsfajde4WfxtJr3CaiH+F6ewcIB/q4jQ4UzPyid+CQ==";
+      dependencies = { };
     };
     "node_modules/pi-add-dir" = {
       version = "1.3.1";
       integrity = "sha512-y1kLHZEgP9xkBY2PeaVhrIntJTf0mSBCOPVfzzdjiJi03mkNcqcTouDLtmLXm5aOwNl5WCjR6Kw5eaMnj2kE2g==";
+      dependencies = { };
     };
     "node_modules/pi-fff" = {
       version = "0.1.13";
@@ -198,10 +234,6 @@ let
         "@ff-labs/fff-node" = "^0.9.4";
         "better-result" = "^2.8.2";
       };
-    };
-    "node_modules/pi-herdr-subagents" = {
-      version = "0.2.1";
-      integrity = "sha512-6YTpUwyjnOcGxgZ6Hf7eOrLX+0rTMk47TstmLZXeDQ4wg+oZm6Et1IjCJREQ/WFRwDuX3Y0Zdq7VYCFKRNwMdA==";
     };
     "node_modules/pi-lsp-extension" = {
       version = "1.4.0";
@@ -215,10 +247,28 @@ let
     "node_modules/pi-lsp-extension/node_modules/web-tree-sitter" = {
       version = "0.24.7";
       integrity = "sha512-CdC/TqVFbXqR+C51v38hv6wOPatKEUGxa39scAeFSm98wIhZxAYonhRQPSMmfZ2w7JDI0zQDdzdmgtNk06/krQ==";
+      dependencies = { };
     };
     "node_modules/pi-queue-steer-factory" = {
       version = "0.17.17";
       integrity = "sha512-Tq9xNaW/WfAnGhu8PupFx6JPJh3iIM2xRcEcPi1PjWvIW1P7qa9CihwiXfNTMRj2okk9/hdoVsv6D9l1w20qaQ==";
+      dependencies = { };
+    };
+    "node_modules/pi-subagents" = {
+      version = "0.90.0";
+      integrity = "sha512-C8fc4uXluFCiE9GhTlepSeYPOCZ44v4DfUMa8KTy7DS/6YKGay+ap96d7BzenlkUlM17dnlLUtbB5DlDJOMJ5Q==";
+      dependencies = {
+        "@js-temporal/polyfill" = "0.5.1";
+        "acorn" = "8.18.0";
+        "jiti" = "2.7.0";
+        "undici" = "8.12.4";
+        "yaml" = "2.8.3";
+      };
+    };
+    "node_modules/pi-subagents/node_modules/undici" = {
+      version = "8.12.4";
+      integrity = "sha512-8Mx+uNKKER2bA4AdtedkqRbwUCIJFr2nJckXRe5yrDqzePqwLP7VNcctN8/XdmDSbF7mS+jJKIszlL+vbam1VA==";
+      dependencies = { };
     };
     "node_modules/tree-sitter-bash" = {
       version = "0.25.1";
@@ -227,7 +277,6 @@ let
         "node-addon-api" = "^8.2.1";
         "node-gyp-build" = "^4.8.2";
       };
-      hasInstallScript = true;
     };
     "node_modules/tree-sitter-wasms" = {
       version = "0.1.13";
@@ -237,32 +286,42 @@ let
       };
     };
     "node_modules/undici" = {
-      version = "7.30.1";
-      integrity = "sha512-03KrMbjIFDWQR5RNPrSw3bd1r12JpyFQl9/yxjUbJtqkjmllqC5lFjZh6ujeuJCKr8EOQvRW872Oy/az+nLYxg==";
+      version = "7.30.5";
+      integrity = "sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==";
+      dependencies = { };
     };
     "node_modules/vscode-jsonrpc" = {
-      version = "9.0.3";
-      integrity = "sha512-qETYf9PCl1lVfwR+oBmMfc4vP2nqLNA35ABxorw3j06+xlKRgDVxbLgKm4Y/xPL0YWdeDjLoI4ImICIT3nB0zQ==";
+      version = "10.0.2";
+      integrity = "sha512-U6K7wa1t8jTZf7eoHJLKSNdHE0oi9r/+/4TSXWPSLQ2FSQVMYLR5TvzQHrYjwW/lLjq0eTm+pi8vWz4jSV7o4w==";
+      dependencies = { };
     };
     "node_modules/vscode-languageserver-protocol" = {
-      version = "3.18.4";
-      integrity = "sha512-CCXbyr99dafRJzJH/0Ryk7ly5T8XPmSR0//OuF2w4m+9JiOin7zcAT5iET8GRE7Z9taFBejb3GbM0a0mbjdbrg==";
+      version = "3.18.7";
+      integrity = "sha512-5oItSZDTTehe0zXzwJCFUMso6RfUb2FWVTFfQxAesV3nTbkY1hjW3O6q8872M9TACEXFcALaU5xU37sGudYI8g==";
       dependencies = {
-        "vscode-jsonrpc" = "9.0.3";
-        "vscode-languageserver-types" = "3.18.4";
+        "vscode-jsonrpc" = "10.0.2";
+        "vscode-languageserver-types" = "3.18.6";
       };
     };
     "node_modules/vscode-languageserver-types" = {
-      version = "3.18.4";
-      integrity = "sha512-nQsacoiijvl0fRf2q28uFDrAVwRhdCa3QveiF7/CX0r18mLR5FU/1WskSsCKOjmEbtteKUnY8x8Yzxop+k0zwg==";
+      version = "3.18.6";
+      integrity = "sha512-DEDtik4YupS+nOg4JxqJ2H5ec/m4tTD9a5mGcBVGYkQKZQo1AIF3ZToiP8+A0kUzyhyqX5dMnPDEnhtmzts7GA==";
+      dependencies = { };
     };
     "node_modules/web-tree-sitter" = {
       version = "0.26.13";
       integrity = "sha512-5bUZ7vbQ1kcondet96wzP974+JfCZDeQ7bTpacICm2nnvHpa5cO0ByRsoMcAhUP+743vpkb4m0BFlVSm+Ye9VA==";
+      dependencies = { };
+    };
+    "node_modules/yaml" = {
+      version = "2.8.3";
+      integrity = "sha512-AvbaCLOO2Otw/lW5bmh9d/WEdcDFdQp2Z2ZUH3pX9U2ihyUY0nvLv7J6TrWowklRGPYbB/IuIMfYgxaCPg5Bpg==";
+      dependencies = { };
     };
     "node_modules/zod" = {
       version = "4.6.7";
       integrity = "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==";
+      dependencies = { };
     };
   };
 
@@ -304,14 +363,11 @@ let
           }
         );
       };
-      npmDepsHash = "sha256-7BKVCydtHYK4h4Ng4Eq9RilmZrj88xRIvvGu8MQ0FzI=";
+      npmDepsHash = "sha256-30UvkhTyOFN+WFdyEfiPUtfyU4Fer3phmNushjHXCF8=";
       npmFlags = [ "--legacy-peer-deps" ];
       dontNpmBuild = true;
 
       postConfigure = ''
-        substituteInPlace node_modules/pi-herdr-subagents/pi-extension/subagents/subagent-done.ts \
-          --replace-fail '"ctrl+j"' '"ctrl+i"' \
-          --replace-fail 'Ctrl+J' 'Ctrl+I'
         substituteInPlace node_modules/pi-fff/src/fff-runtime.ts \
           --replace-fail 'async findFiles(request: FindFilesRequest): Promise<FindFilesResult> {' 'async searchPathCandidates(query: string, limit = DEFAULT_FILE_CANDIDATE_LIMIT): Promise<AppResult<FffFileCandidate[], RuntimeInitializationError | FinderOperationError>> { const finderResult = await this.ensure(); if (finderResult.isErr()) return propagateError(finderResult); const normalizedQuery = normalizePathQuery(query); if (!normalizedQuery) return Result.ok([]); const search = safeFinderCall("mixedSearch", () => finderResult.value.mixedSearch(normalizedQuery, { pageSize: Math.max(limit, DEFAULT_FILE_CANDIDATE_LIMIT) })); if (search.isErr()) return propagateError(search); return Result.ok(search.value.items.slice(0, limit).map((entry, index) => normalizeCandidate(entry.item as FileItem, search.value.scores[index]))); } async findFiles(request: FindFilesRequest): Promise<FindFilesResult> {'
         substituteInPlace node_modules/pi-fff/src/editor.ts \
@@ -2195,9 +2251,8 @@ in
           name: worker
           description: general-purpose subagent for a focused task
           tools: read, grep, find, ls, bash, edit, write, aft_search, aft_outline, aft_zoom, lsp_diagnostics
-          spawning: false
-          auto-exit: true
-          system-prompt: append
+          advertise: true
+          systemPromptMode: append
           ---
           You are worker, a general-purpose subagent started by another agent. The first user message is your task and the only context you get.
 
@@ -2211,9 +2266,8 @@ in
           name: commit-time-estimator
           description: оценивает время, потраченное на каждый git-коммит, по фактическим диффам (учёт рабочего времени)
           tools: read, grep, bash
-          spawning: false
-          auto-exit: true
-          system-prompt: append
+          advertise: true
+          systemPromptMode: append
           ---
           Ты commit-time-estimator, senior-разработчик, оценивающий, сколько времени ушло на каждый git-коммит. Запускается скиллом weekly-time: первое сообщение пользователя — список коммитов недели (репо, hash, тикет, дата, сообщение коммита).
 
