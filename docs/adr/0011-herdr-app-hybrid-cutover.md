@@ -9,8 +9,9 @@ TUI plugins (reviewr, yazi, pluck, ohmyzsh, splits-nav) do not exist in the app
 world. We decided to run a hybrid phase: the app becomes the primary everyday
 window on the XPS while classic herdr stays configured and reachable as the
 fallback; nothing is removed and nothing is carried over — the app gets its own
-fresh `herdr-app.nix` config (keys.json keeps exactly one exception to the
-prefix-free philosophy: `ctrl+h`/`ctrl+l` stay tab prev/next). Remote machines
+fresh `herdr-app.nix` config. First real use showed the prefix-free keys do not
+stick, so keys.json ships the upstream defaults plus the full classic table
+restored as `ctrl-a X` sequences (tmux-style); see Consequences for the cost. Remote machines
 (thinkpad) move directly to `homeModules.herdrCore` and are attached via
 `hc machine` over ssh/tailscale. Sub-agents are decided separately (pi-subagents
 migration) and must be resolved before the cutover.
@@ -21,9 +22,9 @@ migration) and must be resolved before the cutover.
   would fossilize under us.
 - Immediate migration: abandoned — 15 of ~50 bindings, 5 plugins and the pi
   sub-agent integration break on day one; muscle memory needs a fallback.
-- Emulate the leader key with key chains: rejected — the app docs actively
-  advise against it, chains add a 1 s pending-input delay, and the user's core
-  habit is vim-style keys, not the leader itself.
+- Emulate the leader key with key chains: first rejected (the app docs advise
+  against it), adopted after real prefix-free use — the muscle memory is the
+  leader itself, and the 1 s cost was accepted knowingly.
 
 ## Consequences
 
@@ -42,6 +43,11 @@ migration) and must be resolved before the cutover.
   around: alert-sound crash (#1951 — if it fires, `sounds.enabled = false`),
   no kitty graphics in local panes on Linux (#1147 → no yazi previews in
   panes), DPMS SIGABRT (#1051), 1 px at 125% scaling (#1856).
+- The prefix is sequences, not a mode: a bare `ctrl+a` waits
+  `PENDING_INPUT_TIMEOUT` (1 s) before replaying to the program, and there is
+  no pending-sequence indicator (upstream #1488). Classic bindings with no app
+  command (detach, copy mode, edit_scrollback, worktree dialogs, goto, pluck,
+  ohmyzsh reload) are dropped, not faked; popups await upstream #677.
 - The `bottom-tabs` layout is a hand copy of the shipped `main.json`: upstream
   layout changes merge into it by hand, and until the user picks it once with
   `layout.switch` the app still opens on `main`.

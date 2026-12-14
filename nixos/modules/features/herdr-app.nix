@@ -26,7 +26,10 @@ let
     notifications = "system";
     theme = "tokyo-night";
     font = "JetBrainsMono Nerd Font";
-    font_size = 10.5;
+    font_size = 14.5;
+    font_weight = 300;
+    font_ligatures = true;
+    zoom = 0.9;
     sounds = {
       enabled = true;
       done = mkQuietSound pkgs herdr "done" doneSoundGainDb;
@@ -37,88 +40,171 @@ let
     worktrees.directory = "~/Work/.herdr/worktrees";
   };
 
-  # Shipped defaults plus the one deliberate exception: ctrl+h/l stay tab
-  # prev/next (they take ctrl+l clear-screen and ctrl+h backspace from
-  # programs; the user keeps the muscle memory). keys.json is fully owned by
-  # whoever edits it, so this file carries the whole set; new upstream
-  # defaults must be merged by hand. The app also writes settings.json
-  # (Settings > Look); a switch overwrites that drift.
+  # Shipped defaults (kept as the base) plus the classic prefix table. The
+  # user's muscle memory is tmux-style: every classic "prefix+X" binding is a
+  # "ctrl-a X" key sequence (GPUI resolves sequences; a pressed prefix waits
+  # 1 s before replaying, so a bare ctrl+a reaches zsh/vim one second late,
+  # and there is no pending-sequence indicator, upstream #1488). keys.json is
+  # fully owned by whoever edits it, so this file carries the whole set; new
+  # upstream defaults must be merged by hand. The app also writes
+  # settings.json (Settings > Look); a switch overwrites that drift.
+  baseGlobal = {
+    "alt-1" = "space.select:1";
+    "alt-2" = "space.select:2";
+    "alt-3" = "space.select:3";
+    "alt-4" = "space.select:4";
+    "alt-5" = "space.select:5";
+    "alt-6" = "space.select:6";
+    "alt-7" = "space.select:7";
+    "alt-8" = "space.select:8";
+    "alt-9" = "space.select:9";
+    "alt-h" = "pane.go:left";
+    "alt-j" = "pane.go:down";
+    "alt-k" = "pane.go:up";
+    "alt-l" = "pane.go:right";
+    "alt-left" = "pane.go:left";
+    "alt-right" = "pane.go:right";
+    "alt-shift-h" = "pane.swap:left";
+    "alt-shift-j" = "pane.swap:down";
+    "alt-shift-k" = "pane.swap:up";
+    "alt-shift-l" = "pane.swap:right";
+    "ctrl-+" = "app.zoom_in";
+    "ctrl--" = "app.zoom_out";
+    "ctrl-0" = "app.zoom_reset";
+    "ctrl-=" = "app.zoom_in";
+    "ctrl-1" = "tab.select:1";
+    "ctrl-2" = "tab.select:2";
+    "ctrl-3" = "tab.select:3";
+    "ctrl-4" = "tab.select:4";
+    "ctrl-5" = "tab.select:5";
+    "ctrl-6" = "tab.select:6";
+    "ctrl-7" = "tab.select:7";
+    "ctrl-8" = "tab.select:8";
+    "ctrl-9" = "tab.select:9";
+    "ctrl-pagedown" = "tab.next";
+    "ctrl-pageup" = "tab.prev";
+    "ctrl-tab" = "tab.next";
+    "ctrl-shift-tab" = "tab.prev";
+    "alt-]" = "tab.next";
+    "alt-[" = "tab.prev";
+    "ctrl-h" = "tab.prev";
+    "ctrl-l" = "tab.next";
+    "ctrl-shift-pagedown" = "space.next";
+    "ctrl-shift-pageup" = "space.prev";
+    "alt-down" = "agent.next";
+    "alt-up" = "agent.prev";
+    "ctrl-?" = "app.help";
+    "ctrl-shift-/" = "app.help";
+    "ctrl-shift-?" = "app.help";
+    "ctrl-shift-b" = "layout.toggle:sidebar";
+    "ctrl-shift-n" = "space.new";
+    "ctrl-shift-t" = "tab.new";
+    "ctrl-shift-k" = "mod.open:picker";
+    "ctrl-shift-p" = "app.palette";
+    "ctrl-," = "app.settings";
+    "ctrl-shift-o" = "pane.split:right";
+    "ctrl-shift-e" = "pane.split:down";
+    "ctrl-shift-w" = "tab.close";
+    "ctrl-shift-x" = "pane.close";
+    "ctrl-shift-z" = "pane.zoom";
+    "ctrl-shift-l" = "layout.switch";
+    "f2" = "tab.rename";
+    "shift-f2" = "space.rename";
+  };
+
+  baseTerminal = {
+    # Nix leaves \uXXXX literal, so the control characters come from JSON.
+    "ctrl-backspace" = "send:" + builtins.fromJSON "\"\\u0017\"";
+    "ctrl-left" = "send:" + builtins.fromJSON "\"\\u001bb\"";
+    "ctrl-right" = "send:" + builtins.fromJSON "\"\\u001bf\"";
+    "ctrl-shift-c" = "terminal.copy";
+    "ctrl-shift-v" = "terminal.paste";
+    "ctrl-shift-f" = "terminal.search";
+    "ctrl-v" = "terminal.paste_image";
+    "ctrl-insert" = "terminal.copy";
+    "shift-insert" = "terminal.paste";
+  };
+
+  # Classic bindings with no app counterpart are dropped, not faked: detach,
+  # copy mode, edit_scrollback, worktree dialogs, goto, pluck, ohmyzsh
+  # reload; popups (scratch/lazygit/lazydocker) await upstream #677 and
+  # ctrl-a t opens a plain terminal instead.
+  classicKeys = {
+    "ctrl-a ?" = "app.help";
+    "ctrl-a shift-s" = "app.settings";
+    "ctrl-a w" = "space.select";
+    "ctrl-a b" = "layout.toggle:sidebar";
+    "ctrl-a shift-w" = "space.rename";
+    "ctrl-a shift-d" = "space.close";
+    "ctrl-a n" = "tab.new";
+    "ctrl-a shift-t" = "tab.rename";
+    "ctrl-a ," = "tab.rename";
+    "ctrl-a shift-x" = "tab.close";
+    "ctrl-a v" = "pane.split:right";
+    "ctrl-a %" = "pane.split:right";
+    "ctrl-a -" = "pane.split:down";
+    "ctrl-a \"" = "pane.split:down";
+    "ctrl-a x" = "pane.close";
+    "ctrl-a z" = "pane.zoom";
+    "ctrl-a shift-p" = "pane.rename";
+    "ctrl-a h" = "pane.go:left";
+    "ctrl-a j" = "pane.go:down";
+    "ctrl-a k" = "pane.go:up";
+    "ctrl-a l" = "pane.go:right";
+    "ctrl-a left" = "pane.go:left";
+    "ctrl-a down" = "pane.go:down";
+    "ctrl-a up" = "pane.go:up";
+    "ctrl-a right" = "pane.go:right";
+    "ctrl-a shift-h" = "pane.swap:left";
+    "ctrl-a shift-j" = "pane.swap:down";
+    "ctrl-a shift-k" = "pane.swap:up";
+    "ctrl-a shift-l" = "pane.swap:right";
+    "ctrl-a t" = "terminal.open";
+    "ctrl-a /" = "app.palette";
+    "ctrl-a p" = "mod.open:picker";
+    "ctrl-a u" = "mod.open:changes";
+    # Yazi pane in a right split, like the classic herdr-yazi plugin: the
+    # native files panel has no key on purpose (verified live against the
+    # 0.1.20 binary; layout.select cannot reveal a closed panel).
+    "ctrl-a o" = {
+      command = "terminal.open";
+      args = {
+        argv = [ "yazi" ];
+        place = "right";
+      };
+    };
+    # Classic bare keys outside the prefix (these take readline kill-line,
+    # newline and agent keys back from the shipped defaults).
+    "ctrl-j" = "space.next";
+    "ctrl-k" = "space.prev";
+    "ctrl-shift-j" = "agent.next";
+    "ctrl-shift-k" = "agent.prev";
+    # Classic alt+h/j/k/l resized panes; the shipped default navigates,
+    # navigation stays on ctrl-a h/j/k/l.
+    "alt-h" = "pane.resize:left";
+    "alt-j" = "pane.resize:down";
+    "alt-k" = "pane.resize:up";
+    "alt-l" = "pane.resize:right";
+  };
+
+  # Classic 1..9 ranges have no range syntax in keys.json.
+  digitSeq =
+    prefix: sep: command:
+    builtins.listToAttrs (
+      builtins.genList (i: {
+        name = "${prefix}${sep}${builtins.toString (i + 1)}";
+        value = "${command}:${builtins.toString (i + 1)}";
+      }) 9
+    );
+
   appKeys = {
-    global = {
-      "alt-1" = "space.select:1";
-      "alt-2" = "space.select:2";
-      "alt-3" = "space.select:3";
-      "alt-4" = "space.select:4";
-      "alt-5" = "space.select:5";
-      "alt-6" = "space.select:6";
-      "alt-7" = "space.select:7";
-      "alt-8" = "space.select:8";
-      "alt-9" = "space.select:9";
-      "alt-h" = "pane.go:left";
-      "alt-j" = "pane.go:down";
-      "alt-k" = "pane.go:up";
-      "alt-l" = "pane.go:right";
-      "alt-left" = "pane.go:left";
-      "alt-right" = "pane.go:right";
-      "alt-shift-h" = "pane.swap:left";
-      "alt-shift-j" = "pane.swap:down";
-      "alt-shift-k" = "pane.swap:up";
-      "alt-shift-l" = "pane.swap:right";
-      "ctrl-+" = "app.zoom_in";
-      "ctrl--" = "app.zoom_out";
-      "ctrl-0" = "app.zoom_reset";
-      "ctrl-=" = "app.zoom_in";
-      "ctrl-1" = "tab.select:1";
-      "ctrl-2" = "tab.select:2";
-      "ctrl-3" = "tab.select:3";
-      "ctrl-4" = "tab.select:4";
-      "ctrl-5" = "tab.select:5";
-      "ctrl-6" = "tab.select:6";
-      "ctrl-7" = "tab.select:7";
-      "ctrl-8" = "tab.select:8";
-      "ctrl-9" = "tab.select:9";
-      "ctrl-pagedown" = "tab.next";
-      "ctrl-pageup" = "tab.prev";
-      "ctrl-tab" = "tab.next";
-      "ctrl-shift-tab" = "tab.prev";
-      "alt-]" = "tab.next";
-      "alt-[" = "tab.prev";
-      "ctrl-h" = "tab.prev";
-      "ctrl-l" = "tab.next";
-      "ctrl-shift-pagedown" = "space.next";
-      "ctrl-shift-pageup" = "space.prev";
-      "alt-down" = "agent.next";
-      "alt-up" = "agent.prev";
-      "ctrl-?" = "app.help";
-      "ctrl-shift-/" = "app.help";
-      "ctrl-shift-?" = "app.help";
-      "ctrl-shift-b" = "layout.toggle:sidebar";
-      "ctrl-shift-n" = "space.new";
-      "ctrl-shift-t" = "tab.new";
-      "ctrl-shift-k" = "mod.open:picker";
-      "ctrl-shift-p" = "app.palette";
-      "ctrl-," = "app.settings";
-      "ctrl-shift-o" = "pane.split:right";
-      "ctrl-shift-e" = "pane.split:down";
-      "ctrl-shift-w" = "tab.close";
-      "ctrl-shift-x" = "pane.close";
-      "ctrl-shift-z" = "pane.zoom";
-      "ctrl-shift-l" = "layout.switch";
-      "f2" = "tab.rename";
-      "shift-f2" = "space.rename";
-    };
-    terminal = {
-      # Nix leaves \uXXXX literal, so the control characters come from JSON.
-      "ctrl-backspace" = "send:" + builtins.fromJSON "\"\\u0017\"";
-      "ctrl-left" = "send:" + builtins.fromJSON "\"\\u001bb\"";
-      "ctrl-right" = "send:" + builtins.fromJSON "\"\\u001bf\"";
-      "ctrl-shift-c" = "terminal.copy";
-      "ctrl-shift-v" = "terminal.paste";
-      "ctrl-shift-f" = "terminal.search";
-      "ctrl-v" = "terminal.paste_image";
-      "ctrl-insert" = "terminal.copy";
-      "shift-insert" = "terminal.paste";
-    };
+    global =
+      baseGlobal
+      // classicKeys
+      // digitSeq "ctrl-a" " " "tab.select"
+      // digitSeq "ctrl-a" " shift-" "space.select"
+      // digitSeq "ctrl-shift-" "" "agent.select";
+    terminal = baseTerminal;
   };
 
   # Copy of defaults/layouts/main.json with the tab bar moved to the bottom
