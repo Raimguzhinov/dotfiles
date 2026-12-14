@@ -988,6 +988,15 @@ in
             description = "Up-to-date documentation and code examples for libraries and frameworks";
             url = "https://mcp.context7.com/mcp";
           };
+          protei-docs = {
+            description = "Protei product documentation search: vcs, globus, ngn";
+            url = "https://proteiknowledgemcp.ai.protei.ru";
+            headers = {
+              # список продуктов здесь, а не в промпте: поиск сужается до них (AI-A-20)
+              "x-knowledge-areas" = "vcs,globus,ngn";
+              "x-api-key" = readSecret "work_ai/litellm_api_key";
+            };
+          };
           codebase_memory = {
             description = "Code knowledge graph of indexed repositories";
             command = lib.getExe config.programs.harness.codebaseMemory;
