@@ -213,7 +213,7 @@
             imports = [
               inputs.nvf.homeModules.default
               homeModules.git
-              homeModules.herdr
+              homeModules.herdrCore
               homeModules.neovim
               homeModules.tools
             ];

@@ -19,5 +19,5 @@ Considered:
 Consequences:
 
 - Daily upstream bumps can outpace herdr plugins built against a herdr version. On a break, report options (update, wait, drop) instead of patching.
-- herdr-core cannot update itself on Nix (`hc update` refuses), so it moves only with the `llm-agents` bump. herdr-app was tried and dropped: herdr TUI stays the workspace, herdr-core serves the phone app.
+- herdr-core cannot update itself on Nix (`hc update` refuses), so it moves only with the `llm-agents` bump. herdr-app was tried and dropped (superseded by ADR-0011: the hybrid phase brings the herdr app back as the primary window): herdr TUI stays the workspace, herdr-core serves the phone app.
 - opencode's main program is `opencode2`; the `opencode` symlink in `opencode.nix` keeps herdr integrations, ecdy and Zed working.

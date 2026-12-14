@@ -604,6 +604,8 @@
               homeModules.git
               homeModules.harness
               homeModules.herdr
+              homeModules.herdrApp
+              homeModules.herdrCore
               # homeModules.jetbrains
               homeModules.kitty
               # homeModules.llamaCpp
