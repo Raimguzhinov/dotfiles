@@ -88,6 +88,20 @@
         "writing-for-agents"
       ];
 
+      # Скиллы вне mattpocock/skills, которые тянутся с upstream напрямую
+      fetchedSkills = [
+        {
+          name = "thermo-nuclear-code-quality-review";
+          repo = "cursor/plugins";
+          url = "https://raw.githubusercontent.com/cursor/plugins/main/cursor-team-kit/skills/thermo-nuclear-code-quality-review/SKILL.md";
+        }
+        {
+          name = "show-me";
+          repo = "humanlayer/skills";
+          url = "https://raw.githubusercontent.com/humanlayer/skills/main/plugins/show-me/skills/show-me/SKILL.md";
+        }
+      ];
+
     in
     {
       options.programs.harness.localModelUrl = lib.mkOption {
@@ -626,10 +640,10 @@
           fi
         '';
 
-        # Скилл из cursor/plugins: fetch в activation, не в деривации, чтобы
-        # не кэшироваться в store и всегда тянуть свежий upstream. Имя hook'а
+        # Скиллы по одному URL: fetch в activation, не в деривации, чтобы не
+        # кэшироваться в store и всегда тянуть свежий upstream. Имя hook'а
         # алфавитно после updateAgentSkills, чтобы идти после skills add
-        home.activation.updateCursorSkill = /* bash */ ''
+        home.activation.updateFetchedSkills = /* bash */ ''
           set -euo pipefail
           log() { printf '[harness] %s\n' "$*" >&2; }
           export PATH="${
@@ -638,26 +652,30 @@
               pkgs.coreutils
             ]
           }:$PATH"
-          skill_dir="$HOME/.agents/skills/thermo-nuclear-code-quality-review"
-          url="https://raw.githubusercontent.com/cursor/plugins/main/cursor-team-kit/skills/thermo-nuclear-code-quality-review/SKILL.md"
-          tmp=$(mktemp)
-          trap 'rm -f "$tmp"' EXIT
-          if "${pkgs.coreutils}/bin/timeout" 60s "${pkgs.curl}/bin/curl" -fsSL "$url" -o "$tmp"; then
-            if [[ -f "$skill_dir/SKILL.md" ]] && cmp -s "$tmp" "$skill_dir/SKILL.md"; then
-              log "thermo-nuclear-code-quality-review skill is up to date"
+          mkdir -p "$HOME/.claude/skills"
+          ${lib.concatMapStrings (skill: /* bash */ ''
+            skill_dir="$HOME/.agents/skills/${skill.name}"
+            tmp=$(mktemp)
+            if "${pkgs.coreutils}/bin/timeout" 60s "${pkgs.curl}/bin/curl" -fsSL "${skill.url}" -o "$tmp"; then
+              if [[ -f "$skill_dir/SKILL.md" ]] && cmp -s "$tmp" "$skill_dir/SKILL.md"; then
+                rm -f "$tmp"
+                log "${skill.name} skill is up to date"
+              else
+                mkdir -p "$skill_dir"
+                mv "$tmp" "$skill_dir/SKILL.md"
+                log "Updated ${skill.name} skill from ${skill.repo}"
+              fi
             else
-              mkdir -p "$skill_dir"
-              mv "$tmp" "$skill_dir/SKILL.md"
-              log "Updated thermo-nuclear-code-quality-review skill from cursor/plugins"
+              rm -f "$tmp"
+              log "WARNING: could not fetch ${skill.name} skill (no network?), keeping installed"
             fi
-          else
-            log "WARNING: could not fetch thermo-nuclear-code-quality-review skill (no network?), keeping installed"
-          fi
-          ln -sfn "$skill_dir" "$HOME/.claude/skills/thermo-nuclear-code-quality-review"
+            ln -sfn "$skill_dir" "$HOME/.claude/skills/${skill.name}" \
+              || log "WARNING: could not link ${skill.name} into ~/.claude/skills"
+          '') fetchedSkills}
         '';
 
         # Симлинк для claude-code: pi и opencode читают ~/.agents/skills
-        # нативно, skills свой скилл не линкует. Имя после updateCursorSkill,
+        # нативно, skills свой скилл не линкует. Имя после updateFetchedSkills,
         # чтобы идти после skills add
         home.activation.updateLocalSkillSymlinks = /* bash */ ''
           set -euo pipefail

@@ -81,10 +81,11 @@ Modules: `harness.nix`, `pi.nix`, `opencode.nix`, `claude.nix`, `herdr.nix`,
 - A removal leaves no tails: after dropping an extension, its patches, its status
   widget and its store entry go in the same commit (2026-11-30).
  - User-level skills (every repo, every agent): declared inline in
-   `harness.nix` (`home.file` with a raw string, see `skills-faq`), deployed
-   to `~/.agents/skills` and linked into `~/.claude/skills` by
-   `updateLocalSkillSymlinks`. Work skills such as `protei-vpn` live in the
-   Home Repo `~/Work/home/.agents/skills`.
+   `harness.nix` (`home.file` with a raw string, see `skills-faq`), or fetched
+   from a single upstream URL listed in `fetchedSkills` (`updateFetchedSkills`).
+   Both land in `~/.agents/skills` and are linked into `~/.claude/skills`; the
+   inline ones by `updateLocalSkillSymlinks`. Work skills such as `protei-vpn`
+   live in the Home Repo `~/Work/home/.agents/skills`.
 - herdr-core (`hc`, `herdr.nix`): a headless terminal runtime separate from the
   herdr TUI, with its own server and agent list. The herdr phone app reaches it
   over SSH. Agents started with `hc run` survive the session and show on the
