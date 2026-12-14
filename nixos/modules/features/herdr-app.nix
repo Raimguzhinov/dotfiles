@@ -29,12 +29,13 @@ let
     font_size = 14.5;
     font_weight = 300;
     font_ligatures = true;
-    zoom = 0.9;
+    zoom = 1;
     sounds = {
       enabled = true;
       done = mkQuietSound pkgs herdr "done" doneSoundGainDb;
       blocked = mkQuietSound pkgs herdr "request" requestSoundGainDb;
     };
+    terminal_scroll_speed = 0.7;
     # Hybrid phase: this path is a symlink onto the classic herdr worktrees
     # directory, see docs/adr/0011-herdr-app-hybrid-cutover.md.
     worktrees.directory = "~/Work/.herdr/worktrees";
@@ -125,6 +126,40 @@ let
     "shift-insert" = "terminal.paste";
   };
 
+  # Self-managed yazi toggle (the user's idea): the pane the key opens runs
+  # this script; if a terminal in this tab already carries the role=yazi
+  # label the script put on its own terminal, it closes that pane and itself,
+  # otherwise it labels its terminal and execs yazi. Verified live against
+  # 0.1.20: pane.close works on the caller's own pane. Kept as a plain string
+  # embedded in argv (no package); the app runs argv in the user's login
+  # shell, so hc, herdr-app, jq and yazi resolve from PATH.
+  yaziToggleScript = # bash
+    ''
+      me="$HC_TERMINAL_ID"
+      if [ -z "$me" ]; then exec yazi; fi
+      my_tab="$(hc get "$me" | jq -r '.labels."herdr.tab" // empty')"
+      old=""
+      for t in $(hc ls --json | jq -r '.terminals[] | select(.state=="live") | .address'); do
+        if [ "$t" = "$me" ]; then continue; fi
+        info="$(hc get "$t")"
+        tab="$(printf '%s' "$info" | jq -r '.labels."herdr.tab" // empty')"
+        role="$(printf '%s' "$info" | jq -r '.labels.role // empty')"
+        if [ "$role" = yazi ] && [ "$tab" = "$my_tab" ]; then old="$old $t"; fi
+      done
+      if [ -n "$old" ]; then
+        panes="$(herdr-app ls)"
+        for t in $old; do
+          pane="$(printf '%s' "$panes" | jq -r --arg x "$t" 'first(.spaces[].tabs[].terminals[]? | select(.terminal==$x) | .pane) // empty')"
+          if [ -n "$pane" ]; then herdr-app do pane.close "{\"pane\":\"$pane\"}" >/dev/null; else hc kill "$t" >/dev/null; fi
+        done
+        me_pane="$(printf '%s' "$panes" | jq -r --arg x "$me" 'first(.spaces[].tabs[].terminals[]? | select(.terminal==$x) | .pane) // empty')"
+        if [ -n "$me_pane" ]; then herdr-app do pane.close "{\"pane\":\"$me_pane\"}" >/dev/null; fi
+        exit 0
+      fi
+      hc label "$me" role=yazi >/dev/null
+      exec yazi
+    '';
+
   # Classic bindings with no app counterpart are dropped, not faked: detach,
   # copy mode, edit_scrollback, worktree dialogs, goto, pluck, ohmyzsh
   # reload; popups (scratch/lazygit/lazydocker) await upstream #677 and
@@ -172,12 +207,15 @@ let
         id = "panel";
       };
     };
-    # Yazi pane in a right split, like the classic herdr-yazi plugin, instead
-    # of the native files panel.
+    # Self-managed yazi pane toggle (see yaziToggleScript above).
     "ctrl-a o" = {
       command = "terminal.open";
       args = {
-        argv = [ "yazi" ];
+        argv = [
+          "sh"
+          "-c"
+          yaziToggleScript
+        ];
         place = "right";
       };
     };
