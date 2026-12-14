@@ -85,24 +85,10 @@
         PasswordManagerEnabled = false;
         PasswordSharingEnabled = false;
         PasswordLeakDetectionEnabled = true;
-        WebAppInstallForceList = [
-          {
-            url = "https://tankionline.com/play/";
-            default_launch_container = "window";
-          }
-          {
-            url = "https://uc.protei.ru";
-            default_launch_container = "window";
-          }
-          {
-            url = "https://web.max.ru/";
-            default_launch_container = "window";
-          }
-          {
-            url = "https://web.vk.me/";
-            default_launch_container = "window";
-          }
-        ];
+        # WebAppInstallForceList сюда не возвращать: Chromium применяет её к каждому
+        # профилю, включая временные (/tmp от playwright-mcp), и пишет в
+        # ~/.local/share/applications ярлыки с Exec того профиля — дубли PWA.
+        # PWA ставятся вручную один раз в Profile 2.
       };
 
       # Niri
