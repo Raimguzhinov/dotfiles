@@ -55,6 +55,7 @@
 #   piStats / piEval     статистика сессий / eval-харнес
 #   forkPaneFile         /fork-pane: форк текущей сессии в соседнюю панель herdr
 #   bashGuardSource      bash-guard.ts source (pre-execution блок bash code-search/read)
+#   piCompactionRetrySource  pi-compaction-retry.ts (повтор компакции после потолка генерации)
 #   home.file            конфиги в ~/.pi и ~/.config/cortexkit
 #   home.activation      merge settings.json (setupPi)
 #
@@ -603,6 +604,75 @@ let
     console.log("pi-permission-config.json is valid against the extension's zod schema");
   '';
 
+  # Шлюз режет ответ по своему потолку генерации, и pi считает оборванное саммари
+  # фатальной ошибкой: "Compaction failed: Summarization failed: generation hit the
+  # token cap and the summary is incomplete". Режет потому, что саммаризатор просит
+  # бюджет размышлений по умолчанию (16384), и рассуждение съедает тот же лимит, что
+  # и текст саммари. Повтор без размышлений в потолок укладывается целиком.
+  piCompactionRetrySource = /* typescript */ ''
+    import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+
+    const TOKEN_CAP = /hit the token cap/;
+
+    export default function (pi: ExtensionAPI) {
+      // Следующая попытка — без размышлений. Ставится только после провала именно
+      // по потолку: первая попытка всегда идёт как есть.
+      let retryWithoutThinking = false;
+      let attemptIsRetry = false;
+      type ThinkingLevel = ReturnType<typeof pi.getThinkingLevel>;
+      let levelToRestore: ThinkingLevel | null = null;
+
+      const restore = () => {
+        if (levelToRestore === null) return;
+        const level = levelToRestore;
+        levelToRestore = null;
+        pi.setThinkingLevel(level);
+      };
+
+      pi.on("session_before_compact", () => {
+        attemptIsRetry = retryWithoutThinking;
+        if (!attemptIsRetry) return;
+        levelToRestore = pi.getThinkingLevel();
+        pi.setThinkingLevel("off");
+      });
+
+      pi.on("session_compact", () => {
+        retryWithoutThinking = false;
+        attemptIsRetry = false;
+        restore();
+      });
+
+      pi.on("session_compact_failed", (event, ctx) => {
+        if (attemptIsRetry) {
+          // вторая попытка тоже не прошла — дальше не дёргаем, остаётся исходная ошибка
+          retryWithoutThinking = false;
+          attemptIsRetry = false;
+          restore();
+          return;
+        }
+        if (event.aborted || !TOKEN_CAP.test(event.errorMessage ?? "")) return;
+        retryWithoutThinking = true;
+        ctx.ui.notify("Компакция упёрлась в потолок генерации — повторяю без размышлений", "warning");
+        // Ручную компакцию повторяем сами, когда pi допишет провал. Автокомпакцию
+        // запускать нельзя: ctx.compact() прерывает текущий ход агента, а автокомпакция
+        // идёт внутри хода — pi сама повторит её на следующей проверке, и флаг уже
+        // выставлен на попытку без размышлений.
+        if (event.reason !== "manual") return;
+        setTimeout(() => {
+          try {
+            ctx.compact({ onError: () => {} });
+          } catch {
+            retryWithoutThinking = false;
+          }
+        }, 0);
+      });
+
+      pi.on("session_shutdown", () => {
+        restore();
+      });
+    }
+  '';
+
 in
 {
   perSystem =
@@ -698,6 +768,18 @@ in
         in
         pkgs.runCommand "bash-guard-test" { nativeBuildInputs = [ pkgs.nodejs ]; } ''
           node ${driver}
+          touch "$out"
+        '';
+      # Ретрай компакции — поведение, а не чистая функция: нужна настоящая pi против
+      # бэкенда, который режет саммари. Тест поднимает pi в rpc-режиме и mock-шлюз с
+      # потолком, записанным с agent.ai.protei.ru.
+      checks."pi-compaction-retry" =
+        let
+          ext = pkgs.writeText "compaction-retry.ts" piCompactionRetrySource;
+          test = ../../../tests/pi-compaction-retry.mjs;
+        in
+        pkgs.runCommand "pi-compaction-retry" { nativeBuildInputs = [ pkgs.nodejs ]; } ''
+          HOME=$TMPDIR PI_BIN=${llm-agents.pi}/bin/pi EXTENSION=${ext} timeout 900 node ${test}
           touch "$out"
         '';
     };
@@ -2038,6 +2120,7 @@ in
       '';
 
       bashGuardFile = pkgs.writeText "bash-guard.ts" bashGuardSource;
+      compactionRetryFile = pkgs.writeText "compaction-retry.ts" piCompactionRetrySource;
     in
     {
       config = {
@@ -2129,6 +2212,7 @@ in
         home.file.".pi/agent/extensions/protei-auto.ts".source = proteiAutoFile;
         home.file.".pi/agent/extensions/fork-pane.ts".source = forkPaneFile;
         home.file.".pi/agent/extensions/bash-guard.ts".source = bashGuardFile;
+        home.file.".pi/agent/extensions/compaction-retry.ts".source = compactionRetryFile;
         home.file.".pi/agent/extensions/pi-fff.json".source = fffJsonFile;
         home.file.".pi/agent/extensions/pi-permission-system/config.json".source = permissionConfigFile;
 

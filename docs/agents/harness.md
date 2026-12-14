@@ -62,6 +62,13 @@ Modules: `harness.nix`, `pi.nix`, `opencode.nix`, `claude.nix`, `herdr.nix`,
   bash-guard exists for that reason: with the rule written in AGENTS.md and a
   soft warning in the tool, one session still ran 110 `grep`/`rg`, 11 `find` and
   108 `cat`/`sed` through bash; a blocking tool_call changed the behaviour.
+- Compaction that hits the gateway's generation cap (`Summarization failed:
+  generation hit the token cap`) is retried once with thinking off: the
+  summarizer asks for the default reasoning budget (16384) and reasoning shares
+  the cap with the summary text, so the retry fits (`compaction-retry.ts`,
+  `tests/pi-compaction-retry.mjs`). Automatic compaction is never re-triggered
+  from the failure — `compact()` aborts the running turn; pi retries that path
+  itself and the attempt goes without reasoning.
 - `yoloMode` lives in the rendered permission config, not in session state, so a
   switch or a new session keeps it on (owner asked for that on 2026-10-22).
 - Interrupting a stuck tool: `app.interrupt` is `Escape` and aborts the model
@@ -91,4 +98,5 @@ Modules: `harness.nix`, `pi.nix`, `opencode.nix`, `claude.nix`, `herdr.nix`,
   `herdr-config` and `herdr-core-config` parse the rendered herdr and
   herdr-core configs,
   `pi-permission-schema` validates the rendered permission config against the
-  schema. Run with `nix flake check`.
+  schema, `pi-compaction-retry` runs the compaction retry against a mock
+  gateway that cuts the summary. Run with `nix flake check`.
