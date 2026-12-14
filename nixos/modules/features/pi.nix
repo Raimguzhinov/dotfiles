@@ -1024,6 +1024,23 @@ in
             ];
             env.CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS = "1";
           };
+          firefox-devtools = {
+            description = "Firefox DevTools on the live Zen session (zen-beta-dev): tabs, console, network, screenshots, script";
+            command = "npx";
+            args = [
+              "-y"
+              "@mozilla/firefox-devtools-mcp@0.11.2"
+              # Zen должен быть запущен через zen-beta-dev, иначе "No Marionette listener"
+              "--connect-existing"
+              # живой профиль отдаётся агенту целиком, поэтому модулей минимум
+              "--tools"
+              "pages"
+              "network"
+              "console"
+              "screenshot"
+              "script"
+            ];
+          };
           playwright = {
             description = "Playwright browser automation: accessibility snapshots, clicks, forms, screenshots";
             command = "npx";
@@ -2152,6 +2169,8 @@ in
           pkgs.pyright
           pkgs.rust-analyzer
           pkgs.typescript-language-server
+          # @mozilla/firefox-devtools-mcp ищет geckodriver в PATH, иначе качает его в рантайме
+          pkgs.geckodriver
         ];
 
         # Не ходить на pi.dev при старте: version check, remote model catalog, install telemetry

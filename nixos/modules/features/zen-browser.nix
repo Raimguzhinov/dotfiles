@@ -1,7 +1,17 @@
 { ... }:
 {
   flake.homeModules.zenBrowser =
-    { config, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      zenExe = lib.getExe config.programs.zen-browser.package;
+      # baseNameOf оставляет контекст store-пути, а desktop entry на него не проходит
+      zenName = builtins.baseNameOf (builtins.unsafeDiscardStringContext zenExe);
+    in
     {
       home.file.".config/zen/native-messaging-hosts/com.add0n.node.json".text = ''
         {
@@ -484,6 +494,27 @@
               web-clipper-obsidian
             ];
           };
+      };
+
+      # Zen с открытым WebDriver-портом: только с ним Firefox MCP садится на живую сессию
+      home.packages = [
+        (pkgs.writeShellScriptBin "${zenName}-dev" ''
+          exec ${zenExe} --name ${zenName} --marionette --remote-debugging-port "$@"
+        '')
+      ];
+
+      # тот же запуск из лаунчера; без MimeType - пусть браузером по умолчанию остаётся обычный Zen
+      xdg.desktopEntries."${zenName}-dev" = {
+        name = "Zen Browser (devtools)";
+        genericName = "Web Browser";
+        comment = "Zen с открытым WebDriver-портом для Firefox MCP";
+        exec = "${zenName}-dev %U";
+        icon = "zen-browser";
+        categories = [
+          "Network"
+          "WebBrowser"
+        ];
+        settings.StartupWMClass = zenName;
       };
     };
 }
