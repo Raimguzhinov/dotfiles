@@ -162,10 +162,18 @@ let
     "ctrl-a t" = "terminal.open";
     "ctrl-a /" = "app.palette";
     "ctrl-a p" = "mod.open:picker";
-    "ctrl-a u" = "mod.open:changes";
-    # Yazi pane in a right split, like the classic herdr-yazi plugin: the
-    # native files panel has no key on purpose (verified live against the
-    # 0.1.20 binary; layout.select cannot reveal a closed panel).
+    # The same two commands the tab-row's Changes button runs (verified live
+    # against the 0.1.20 binary: sheet-tabs/main.js runs layout.select then
+    # layout.show). With changes as the panel's only entry point and no key
+    # for the files panel, one toggle is enough to reproduce the click.
+    "ctrl-a u" = {
+      command = "layout.toggle";
+      args = {
+        id = "panel";
+      };
+    };
+    # Yazi pane in a right split, like the classic herdr-yazi plugin, instead
+    # of the native files panel.
     "ctrl-a o" = {
       command = "terminal.open";
       args = {
@@ -482,7 +490,7 @@ let
                         {
                           id = "panel-body";
                           type = "stack";
-                          active = "files";
+                          active = "changes";
                           children = [
                             {
                               id = "files";
