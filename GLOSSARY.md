@@ -114,6 +114,14 @@ _Avoid_: model alias, model selector, "the auto model"
 The physical model a virtual model currently resolves to and that actually runs inference. In pi it lives in session.routedModel.
 _Avoid_: target model, resolved model, "the real model"
 
+**steer**:
+The queue lane of pi-queue-steer-factory that joins the agent's in-flight run: вмешательство в текущий запуск.
+_Avoid_: interrupt, steering message
+
+**follow-up**:
+The queue lane of pi-queue-steer-factory that waits for the current run to end: дозаправка после запуска.
+_Avoid_: followup, pending message
+
 **footer**:
 pi's status line at the bottom of the screen. A custom setExtensionFooter fully replaces the native footer (which would show the git branch and extension statuses), so extension statuses have to be drawn by hand.
 _Avoid_: statusline, status bar

@@ -328,36 +328,15 @@ let
           --replace-fail 'async findFiles(request: FindFilesRequest): Promise<FindFilesResult> {' 'async searchPathCandidates(query: string, limit = DEFAULT_FILE_CANDIDATE_LIMIT): Promise<AppResult<FffFileCandidate[], RuntimeInitializationError | FinderOperationError>> { const finderResult = await this.ensure(); if (finderResult.isErr()) return propagateError(finderResult); const normalizedQuery = normalizePathQuery(query); if (!normalizedQuery) return Result.ok([]); const search = safeFinderCall("mixedSearch", () => finderResult.value.mixedSearch(normalizedQuery, { pageSize: Math.max(limit, DEFAULT_FILE_CANDIDATE_LIMIT) })); if (search.isErr()) return propagateError(search); return Result.ok(search.value.items.slice(0, limit).map((entry, index) => normalizeCandidate(entry.item as FileItem, search.value.scores[index]))); } async findFiles(request: FindFilesRequest): Promise<FindFilesResult> {'
         substituteInPlace node_modules/pi-fff/src/editor.ts \
           --replace-fail 'this.runtime.searchFileCandidates(rawQuery, MAX_RESULTS)' 'this.runtime.searchPathCandidates(rawQuery, MAX_RESULTS)'
-        # pi-queue-steer-factory: Alt+Left/Right остаются переходом по словам
-        # (смена lane — Alt+T); lane по умолчанию — follow-up; текст виджета на
-        # русском: steer=вмешательство, follow-up=дозаправка, idle=простой
+        # pi-queue-steer-factory: всё остальное — дефолт плагина; в редакторе
+        # строки alt+left/right — переход по словам, смена lane — Alt+T, он же
+        # в подсказке с переводом lanes
         substituteInPlace node_modules/pi-queue-steer-factory/index.ts \
-          --replace-fail 'return matchesKey(data, arrow) && !matchesKey(data, wordAlias);' 'return false; // patch: alt+left/right stay word navigation' \
-          --replace-fail 'if (event.streamingBehavior === "steer") queue.enqueueSteer(event.text, event.images);' 'if (event.streamingBehavior === "steer") queue.enqueue("followUp", event.text, event.images); // patch: default lane is follow-up' \
-          --replace-fail 'queue.enqueue("steer", text, []);' 'queue.enqueue("followUp", text, []);'
+          --replace-fail 'return matchesKey(data, arrow) && !matchesKey(data, wordAlias);' 'return false; // patch: alt+left/right stay word navigation'
         substituteInPlace node_modules/pi-queue-steer-factory/timeline-render.ts \
-          --replace-fail '? "steer" : "follow-up";' '? "вмешательство" : "дозаправка";' \
-            --replace-fail 'image''${item.images.length === 1 ? "" : "s"}]' 'карт.]' \
-          --replace-fail '`[image ''${laneLabel(item.lane)}]`' '`[изобр. ''${laneLabel(item.lane)}]`' \
-          --replace-fail '`queued ''${counts}''${this.paused ? " paused" : ""}`' '`в очереди ''${counts}''${this.paused ? " пауза" : ""}`' \
-          --replace-fail '? this.idle ? "next: start run" : "next: steer current run"' '? this.idle ? "след.: запуск" : "след.: вмешательство в текущий запуск"' \
-          --replace-fail ': this.idle ? "next: start queued run" : "next: after this run";' ': this.idle ? "след.: запуск из очереди" : "след.: после этого запуска";' \
-          --replace-fail '? "paused"' '? "пауза"' \
-          --replace-fail '? "held at paused row"' '? "держит пауза строки"' \
-          --replace-fail '? "held while editing"' '? "правка"' \
-          --replace-fail '` delivery plan (''${this.items.length}) · ''${state} `' '` очередь (''${this.items.length}) · ''${state} `' \
-          --replace-fail '` delivery plan (''${this.items.length}) `' '` очередь (''${this.items.length}) `' \
-          --replace-fail '? "next run" : "current run"' '? "следующий запуск" : "текущий запуск"' \
-          --replace-fail '`''${OUTDENT_ROW_KEY} outdent to follow-up · ''${INDENT_ROW_KEY} indent to steer`' '`Alt+T — вмешательство ↔ дозаправка · ↳ врывается в запуск · ○ ждёт его конца`' \
-          --replace-fail '`''${dequeue}/''${nextRowKeyText()} row · ''${REORDER_UP_KEY}/''${REORDER_DOWN_KEY} reorder`' '`''${dequeue}/''${nextRowKeyText()} — строка · ''${REORDER_UP_KEY}/''${REORDER_DOWN_KEY} — порядок`' \
-          --replace-fail '`''${REMOVE_ROW_KEY} remove · ''${PAUSE_ROW_KEY} pause · ''${submit} save · ''${interrupt} cancel`' '`''${REMOVE_ROW_KEY} — удалить · ''${PAUSE_ROW_KEY} — пауза строки · ''${submit} — сохранить · ''${interrupt} — отмена`' \
-          --replace-fail '`''${followUp} queue · ''${submit} send · ''${dequeue} edit`' '`''${followUp} — в очередь · ''${submit} — отправить · ''${dequeue} — правка`' \
-          --replace-fail '`''${submit} resume · ''${dequeue} edit · ''${interrupt} keep paused`' '`''${submit} — продолжить · ''${dequeue} — правка · ''${interrupt} — остаться на паузе`' \
-          --replace-fail '`○ follow-up starts a run · ↳ steering joins that run · ''${dequeue} edit`' '`○ дозаправка — после конца запуска · ↳ вмешательство — в текущий запуск (в простое) · ''${dequeue} — правка`' \
-          --replace-fail ' · removed on save' ' · удалится при сохранении' \
-          --replace-fail '" · paused — dispatch holds here" : " · paused"' '" · пауза — отправка держится здесь" : " · пауза"' \
-          --replace-fail '" · indents on save" : " · outdents on save"' '" · станет вмешательством" : " · станет дозаправкой"' \
-          --replace-fail '" · runs when idle"' '" · выполнится в простое"'
+          --replace-fail '`''${OUTDENT_ROW_KEY} outdent to follow-up · ''${INDENT_ROW_KEY} indent to steer`' '`''${TOGGLE_LANE_KEY}: steer=вмешательство · follow-up=дозаправка`' \
+          --replace-fail '`indents to steering on save · ''${OUTDENT_ROW_KEY} undoes`' '`indents to steering on save · ''${TOGGLE_LANE_KEY} undoes`' \
+          --replace-fail '`outdents to follow-up on save · ''${INDENT_ROW_KEY} undoes`' '`outdents to follow-up on save · ''${TOGGLE_LANE_KEY} undoes`'
         substituteInPlace node_modules/pi-lsp-extension/dist/index.js \
           --replace-fail '".php": "php"' '".php": "php", ".nix": "nix"' \
           --replace-fail 'java: { command: "jdtls", args: [] }' 'java: { command: "jdtls", args: [] }, nix: { command: "nixd", args: [] }' \
@@ -1020,7 +999,8 @@ in
       };
 
       keybindingsOverrides = {
-        "app.thinking.cycle" = "alt+t";
+        # alt+t оставлен плагину pi-queue-steer-factory (смена lane); переключение
+        # thinking level — на дефолте pi (shift+tab)
         "app.message.followUp" = "ctrl+enter";
       };
 

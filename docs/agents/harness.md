@@ -58,8 +58,7 @@ Modules: `harness.nix`, `pi.nix`, `opencode.nix`, `claude.nix`, `herdr.nix`,
 - No shared system prompt (dec. 2026-12-01): agents run with stock prompts,
   working rules live in the repo's AGENTS.md. Plugin defaults are not restated
   in a prompt or in a doc: if the extension already does it, saying it again is
-  a no-op that costs context every turn. queue-steer's Alt+T lane toggle and
-  `app.thinking.cycle` share the key in different modes and do not collide.
+  a no-op that costs context every turn.
 - Default model and thinking level (2026-12-10): `agent_proteya` + `high`, not
   `auto`: `protei-auto` caps its own level at `medium` (`Math.min(auto ?? 1, 2)`),
   so a higher level in the seed alone would be dropped. `thinkingBudgets` stay at
