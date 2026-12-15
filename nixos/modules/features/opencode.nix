@@ -328,7 +328,7 @@ in
                 }
                 {
                   action = "external_directory";
-                  resource = "~/Work/herdr-worktrees/*";
+                  resource = "~/Work/.herdr/worktrees/*";
                   effect = "allow";
                 }
               ];

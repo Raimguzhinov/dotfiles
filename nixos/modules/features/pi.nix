@@ -1241,7 +1241,7 @@ in
             };
             external_directory_write = {
               "*" = "ask";
-              "~/Work/herdr-worktrees/*" = "allow";
+              "~/Work/.herdr/worktrees/*" = "allow";
             };
             path = {
               "*" = "allow";

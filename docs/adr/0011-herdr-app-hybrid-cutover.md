@@ -28,17 +28,16 @@ migration) and must be resolved before the cutover.
 
 ## Consequences
 
-- Worktrees live at `~/Work/.herdr/worktrees`, a manual symlink onto the
-  classic `~/Work/herdr-worktrees` during the hybrid phase, so both
-  multiplexers create checkouts in one forest.
+- Worktrees live at `~/Work/.herdr/worktrees`. The hybrid phase began with a
+  manual symlink onto the classic `~/Work/herdr-worktrees`; the forest has
+  since moved to `~/Work/.herdr/worktrees` for real, so both multiplexers
+  create checkouts in one forest.
 - Cutover is checked at a release checkpoint, not at feature parity (parity
   will never come): when a release is cut with the release skill and the
   machine has fully moved to the nixos-26.11 branch including home-manager,
   ask the user about the fate of classic herdr. On a go: delete
   `nixos/modules/features/herdr.nix` and the `homeModules.herdr` import, the
-  `hd` aliases and the kitty-herdr leftovers; `rm ~/Work/.herdr/worktrees`
-  (the symlink) and `mv ~/Work/herdr-worktrees ~/Work/.herdr/worktrees`, then
-  `git worktree repair` in every repo that has checkouts there.
+  `hd` aliases and the kitty-herdr leftovers.
 - The app's own known bugs are watched during the hybrid phase, not worked
   around: alert-sound crash (#1951 — if it fires, `sounds.enabled = false`),
   no kitty graphics in local panes on Linux (#1147 → no yazi previews in

@@ -36,8 +36,8 @@ let
       blocked = mkQuietSound pkgs herdr "request" requestSoundGainDb;
     };
     terminal_scroll_speed = 0.7;
-    # Hybrid phase: this path is a symlink onto the classic herdr worktrees
-    # directory, see docs/adr/0011-herdr-app-hybrid-cutover.md.
+    # Shared worktree forest for both multiplexers (ADR-0011): the classic
+    # ~/Work/herdr-worktrees it once symlinked onto has moved here for real.
     worktrees.directory = "~/Work/.herdr/worktrees";
   };
 

@@ -278,7 +278,7 @@ let
       manifest_check = false;
     };
 
-    worktrees.directory = "~/Work/herdr-worktrees";
+    worktrees.directory = "~/Work/.herdr/worktrees";
 
     ui = {
       window_title = "{workspace} · {tab}";
