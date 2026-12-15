@@ -24,7 +24,7 @@ let
     telemetry = false;
     updates = "off";
     notifications = "system";
-    theme = "tokyo-night";
+    theme = "kitty";
     font = "JetBrainsMono Nerd Font";
     font_size = 14.5;
     font_weight = 300;
@@ -586,30 +586,34 @@ let
       ];
     };
 
-  # Terminal palette of tokyo-night (night), same scheme the classic herdr
-  # "tokyo-night" theme ships; format follows defaults/themes/*.json.
-  tokyoNightTheme = {
-    background = "#1a1b26";
-    foreground = "#c0caf5";
-    selection = "#283457";
-    cursor = "#c0caf5";
+  # The user's kitty palette (nixos/modules/features/kitty.nix: background,
+  # foreground, color0..15), so the app's terminals match kitty. The two lists
+  # are duplicated on purpose: kitty.nix keeps its literal colors for
+  # readability, so a palette change must be made in both files. Format
+  # follows defaults/themes/*.json; selection and cursor are not in kitty's
+  # config, they are the palette's bright black and foreground.
+  kittyTheme = {
+    background = "#181818";
+    foreground = "#ffffff";
+    selection = "#616161";
+    cursor = "#ffffff";
     ansi = [
-      "#414868"
-      "#f7768e"
-      "#9ece6a"
-      "#e0af68"
-      "#7aa2f7"
-      "#bb9af7"
-      "#7dcfff"
-      "#a9b1d6"
-      "#414868"
-      "#f7768e"
-      "#9ece6a"
-      "#e0af68"
-      "#7aa2f7"
-      "#bb9af7"
-      "#7dcfff"
-      "#c0caf5"
+      "#181818"
+      "#f62b5a"
+      "#47b413"
+      "#e3c401"
+      "#24acd4"
+      "#f2affd"
+      "#13c299"
+      "#e6e6e6"
+      "#616161"
+      "#ff4d51"
+      "#35d450"
+      "#e9e836"
+      "#5dc5f8"
+      "#feabf2"
+      "#24dfc4"
+      "#ffffff"
     ];
   };
 
@@ -617,7 +621,7 @@ let
     settings = (pkgs.formats.json { }).generate "herdr-app-settings.json" (appSettings pkgs herdr);
     keys = (pkgs.formats.json { }).generate "herdr-app-keys.json" appKeys;
     layout = (pkgs.formats.json { }).generate "herdr-app-layout.json" bottomTabsLayout;
-    theme = (pkgs.formats.json { }).generate "herdr-app-theme.json" tokyoNightTheme;
+    theme = (pkgs.formats.json { }).generate "herdr-app-theme.json" kittyTheme;
   };
 
 in
@@ -672,7 +676,10 @@ in
         install -m600 ${files.settings} "$config_dir/settings.json"
         install -m600 ${files.keys} "$config_dir/keys.json"
         install -m600 ${files.layout} "$config_dir/layouts/bottom-tabs.json"
-        install -m600 ${files.theme} "$config_dir/themes/tokyo-night.json"
+        install -m600 ${files.theme} "$config_dir/themes/kitty.json"
+        # The tokyo-night copy predates the kitty palette; drop it so the theme
+        # picker only offers "kitty".
+        rm -f "$config_dir/themes/tokyo-night.json"
       '';
     };
 }
