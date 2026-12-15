@@ -1124,7 +1124,7 @@ in
             env.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
           };
           uc-dev = {
-            command = "uc-dev";
+            command = "${config.home.homeDirectory}/go/bin/uc-dev";
             args = [ "mcp" ];
             env.UC_DEV_CORE = "${config.home.homeDirectory}/Work/core";
           };
