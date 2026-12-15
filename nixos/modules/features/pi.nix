@@ -53,7 +53,7 @@
 #   aftConfig            конфиг aft (lsp.disabled из lspOwnership harness.nix)
 #   proteiAutoFile       protei-auto.ts (вирт. модели + кастомный footer)
 #   piStats / piEval     статистика сессий / eval-харнес
-#   forkPaneFile         /fork-pane: форк текущей сессии в соседнюю панель herdr
+#   forkPaneFile         /fork-pane: форк текущей сессии в соседнюю панель herdr или herdr-app
 #   bashGuardSource      bash-guard.ts source (pre-execution блок bash code-search/read)
 #   piCompactionRetrySource  pi-compaction-retry.ts (повтор компакции после потолка генерации)
 #   home.file            конфиги в ~/.pi и ~/.config/cortexkit
@@ -2113,8 +2113,9 @@ in
       forkPaneFile = pkgs.writeText "fork-pane.ts" /* typescript */ ''
         import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-        // /fork-pane — форк текущей сессии в соседнюю панель herdr. Форк делает сам pi
-        // (--fork читает текущий jsonl и пишет новый), расширению остаются путь сессии,
+        // /fork-pane — форк текущей сессии в соседнюю панель: herdr TUI (HERDR_ENV) или
+        // herdr-app+herdr-core (HC_TERMINAL_ID). Форк делает сам pi (--fork читает
+        // текущий jsonl и пишет новый), расширению остаются путь сессии,
         // направление сплита и запуск pi в новой панели.
         const MIN_WIDTH_FOR_RIGHT = 120; // обе половины остаются читаемыми (не уже 60)
 
@@ -2128,6 +2129,8 @@ in
 
         export default function (pi: ExtensionAPI) {
           const herdr = process.env.HERDR_BIN_PATH ?? "herdr";
+          // herdr TUI объявляется через HERDR_ENV, терминал herdr-core — через HC_TERMINAL_ID.
+          const core = !process.env.HERDR_ENV && !!process.env.HC_TERMINAL_ID;
           let busy = false;
           pi.on("agent_start", () => {
             busy = true;
@@ -2150,7 +2153,7 @@ in
           pi.registerCommand("fork-pane", {
             description: "Fork this session into a new Herdr pane [right|down] [task]",
             handler: async (args, ctx) => {
-              if (process.env.HERDR_ENV !== "1") return fail(ctx, "not running inside a Herdr pane", "");
+              if (!core && process.env.HERDR_ENV !== "1") return fail(ctx, "not running inside a Herdr pane", "");
               const session = ctx.sessionManager.getSessionFile();
               if (!session) return fail(ctx, "the session is not saved to disk, nothing to fork", "");
               const rest = args.trim();
@@ -2162,6 +2165,33 @@ in
               // toolCall, и форк начинал его доигрывать, отправляя клавиши сам себе.
               if (busy) ctx.ui.notify("fork-pane: waiting for the running turn to finish", "info");
               await ctx.waitForIdle();
+
+              // Аргументы запуска общие: pi принимает задачу позиционным сообщением.
+              const fork = ["--fork", session];
+              if (task !== "") fork.push("--", task);
+
+              if (core) {
+                // HC_TERMINAL_ID — адрес терминала, свою панель ищем по нему в ls.
+                // pane.split исполняет argv напрямую (шелла нет) и наследует папку панели;
+                // api раскладки у приложения нет, ширину берём из колонок самого pi.
+                const ls = await pi.exec("herdr-app", ["ls"], { timeout: 5000 });
+                const panes: { terminal?: string; pane?: string }[] = (json(ls.stdout).spaces ?? [])
+                  .flatMap((s: any) => s.tabs ?? [])
+                  .flatMap((t: any) => t.terminals ?? []);
+                const myPane = panes.find((p) => p.terminal === process.env.HC_TERMINAL_ID)?.pane;
+                if (typeof myPane !== "string") return fail(ctx, "herdr-app does not show this terminal", ls.stderr + ls.stdout);
+                const dir = asked === "" ? ((process.stdout.columns ?? 0) >= MIN_WIDTH_FOR_RIGHT ? "right" : "down") : asked;
+                const appSplit = await pi.exec(
+                  "herdr-app",
+                  ["do", "pane.split", JSON.stringify({ direction: dir, pane: myPane, argv: ["pi", ...fork] })],
+                  { timeout: 10000 },
+                );
+                const appPane = json(appSplit.stdout).pane;
+                if (appSplit.code !== 0 || typeof appPane !== "string") {
+                  return fail(ctx, "herdr-app did not create a pane", appSplit.stderr + appSplit.stdout);
+                }
+                return ctx.ui.notify("Forked " + session.split("/").pop() + " into " + appPane + " (" + dir + ")", "info");
+              }
 
               let direction = asked === "" ? "down" : asked;
               const self = process.env.HERDR_PANE_ID;
@@ -2183,8 +2213,7 @@ in
 
               // Задача уходит позиционным сообщением pi: форк начинает с дела,
               // а не с хвоста чужого хода. Аргументы идут без шелла, кавычки безопасны.
-              const start = ["agent", "start", "fork-" + Math.random().toString(36).slice(2, 8), "--kind", "pi", "--pane", pane, "--", "--fork", session];
-              if (task !== "") start.push("--", task);
+              const start = ["agent", "start", "fork-" + Math.random().toString(36).slice(2, 8), "--kind", "pi", "--pane", pane, "--", ...fork];
               for (let i = 0; i < 20 && !(await shellIsIdle(pane)); i++) await new Promise((r) => setTimeout(r, 300));
               const ran = await pi.exec(herdr, start, { timeout: 70000 });
               if (ran.code !== 0) {
