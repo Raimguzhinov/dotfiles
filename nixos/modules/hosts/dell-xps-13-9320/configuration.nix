@@ -1179,6 +1179,7 @@
           ergohaven-entropy
         ])
         ++ (with llm-agents; [
+          chatgpt
           codex
           handy
         ])
