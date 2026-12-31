@@ -167,3 +167,10 @@ Harness	nixos/**/ai_usagebar.nix
 Harness	nixos/**/ai_usagebar.nix/**
 Docs	README.md
 Docs	README.md/**
+Dev	.gitignore
+Dev	.pre-commit-config.yaml
+Dev	scripts/check_commit_msg.sh
+Harness	scripts/check_pi_theme_tokens.py
+Harness	tests/pi-compaction-retry.mjs
+Harness	nixos/modules/features/herdr-app.nix
+Harness	nixos/modules/features/herdr-core.nix
