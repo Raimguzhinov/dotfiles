@@ -16,28 +16,6 @@ _Avoid_: tool module, package module
 A hung state of a host that looks like sleep: the screen is off, the keyboard backlight is on, and only a hard power-off ends it. It can start on the way into sleep or on resume.
 _Avoid_: freeze, black screen, "did not wake up"
 
-## Multiplexing
-
-**classic herdr**:
-The original TUI multiplexer (`herdr`, runs inside a host terminal, prefix-based keys). The primary terminal in kitty; retired at cutover.
-_Avoid_: old herdr, herdr 0.9, tmux
-
-**herdr core**:
-The daemon and `hc` command behind the herdr app: owns panes, terminals, agents and SSH machines. Headless; it does not arrange windows.
-_Avoid_: hc (as a product name; hc is its CLI), herdr-server
-
-**herdr app**:
-The GUI window that arranges herdr core's terminals into spaces, tabs and layouts. Prefix-free keys by design; draws with its own renderer over libghostty-vt.
-_Avoid_: herdr-desktop (the package/repo is `herdr-app`), ghostty
-
-**hybrid phase**:
-The current mode: classic herdr in kitty is the primary everyday terminal, herdr app stays installed as a secondary, experimental window with its own separate config. Nothing is removed during it; nothing is carried over either.
-_Avoid_: migration period, parallel run
-
-**cutover**:
-The removal of classic herdr from the machine — its config, plugins, helper scripts and terminal hosting — leaving herdr app the only multiplexer. Checked at a release checkpoint, not at feature parity.
-_Avoid_: switch, uninstall
-
 ## Releases
 
 **release**:
