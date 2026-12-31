@@ -19,7 +19,7 @@ _Avoid_: freeze, black screen, "did not wake up"
 ## Multiplexing
 
 **classic herdr**:
-The original TUI multiplexer (`herdr`, runs inside a host terminal, prefix-based keys). Kept as the fallback during the hybrid phase; retired at cutover.
+The original TUI multiplexer (`herdr`, runs inside a host terminal, prefix-based keys). The primary terminal in kitty; retired at cutover.
 _Avoid_: old herdr, herdr 0.9, tmux
 
 **herdr core**:
@@ -31,7 +31,7 @@ The GUI window that arranges herdr core's terminals into spaces, tabs and layout
 _Avoid_: herdr-desktop (the package/repo is `herdr-app`), ghostty
 
 **hybrid phase**:
-The current mode: herdr app is the primary everyday window, classic herdr stays a live fallback with its own separate config. Nothing is removed during it; nothing is carried over either.
+The current mode: classic herdr in kitty is the primary everyday terminal, herdr app stays installed as a secondary, experimental window with its own separate config. Nothing is removed during it; nothing is carried over either.
 _Avoid_: migration period, parallel run
 
 **cutover**:

@@ -55,3 +55,13 @@ migration) and must be resolved before the cutover.
   that cutover deletes.
 - settings.json pins the desktop font (`JetBrainsMono Nerd Font`, 10.5) to
   match every other terminal on the machine.
+
+## Update (2026-12-31): classic herdr is primary again
+
+After living with the app as the main window, the user stepped back from the
+radical cutover: herdr app is still raw, so classic herdr in kitty is the
+primary terminal again (`Mod+Return` kitty, `Mod+Shift+Return`
+`kitty --class=herdr herdr`). The app stays installed as a secondary window;
+its own key config (the classic prefix table via sequences) stays as it is.
+The cutover checkpoint above still applies, but only when the owner asks for
+it.

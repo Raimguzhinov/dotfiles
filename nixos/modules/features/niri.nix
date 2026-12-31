@@ -286,8 +286,8 @@
                     hotkey-overlay.title = "Open a Terminal: kitty";
                   };
                   "Mod+Shift+Return" = {
-                    action = spawn "${lib.getExe llm-agents.herdr-app}";
-                    hotkey-overlay.title = "Open a Window: herdr app";
+                    action = spawn "${lib.getExe pkgs.kitty}" "--class=herdr" "herdr";
+                    hotkey-overlay.title = "Open a Terminal: herdr";
                   };
                   "Mod+A" = {
                     action.spawn = noctalia "panel-toggle launcher";
