@@ -21,14 +21,9 @@ step 4.
 2. Build the bundle into a scratch directory (see below). The builder prints
    `version: v<NixOS branch>.<n>`, the next number after the last tag of the
    NixOS branch at `TARGET`. Classify any `unclassified:` files first.
-3. Read the commit log, the packages table, the matrix and the grids, then
-   write the story to a file outside `OUT`: Russian, natural language, at most
-   4 short paragraphs and 1500 characters, about a minute to read. It tells
-   what this release is about as a whole: the idea behind the changes, what
-   the user's machines now do differently, and why. It never repeats what the
-   card, the grids or the folded blocks already show: no package or module
-   lists, versions, counts or commit subjects. Even a release spanning hundreds
-   of commits gets the same length. Show it to the user and rebuild with
+3. Read the commit log, the final `PREV..TARGET` diff, the packages table,
+   the matrix and the grids, then write the story to a file outside `OUT`
+   following **Story** below. Show it to the user and rebuild with
    `--story FILE`.
 4. Render `notes.md` to HTML (`nix run nixpkgs#pandoc -- notes.md -f gfm -t
    html5 -s`) next to the PNGs, open it in the browser, and fix what the user
@@ -39,6 +34,33 @@ step 4.
    tag's download URLs. Signing needs the user's YubiKey: if it fails, stop and
    ask the user to plug it in. `gh` needs write access to the repo's contents.
    Give the user the release URL.
+
+## Story
+
+The story is the only prose in the notes: Russian, natural language, at most
+4 short paragraphs and 1500 characters, about a minute to read. Even a
+release spanning hundreds of commits gets the same length.
+
+- **Describe the net change between `PREV` and `TARGET`.** A feature added
+  and removed inside the range has a zero net diff and stays out of the
+  story, even when its commits appear in the log.
+- **The subject is this repo's configuration.** Write what our config does
+  differently (`В niri добавлено…`, `Для pi добавлены…`), not what an
+  upstream project can do (`niri умеет…`, `у pi появились…`). The reader
+  should see changes to their machines, not a product release.
+- **Russian dev jargon stays.** Use the established terms and
+  transliterations (`скиллы`, `субагенты`, `флейк`, `бинарники`,
+  `транскрипты`, `бандл`, `коммиты`), and keep product/config names in Latin
+  (`pi`, `niri`, `Zen Browser`, `swap`, `MCP`). Do not translate jargon into
+  neutral Russian (`навыки` for skills) or invent transliterations; check
+  questionable spellings against Russian sources.
+- **Ideas, not lists.** Tell the idea behind the changes, what the user's
+  machines now do differently, and why. Never repeat package or module
+  lists, versions, counts or commit subjects.
+
+The story is ready when every claim is true of the final diff, it reads as a
+change in this repo rather than an upstream release, and the terms are
+spelled the way Russian developers write them.
 
 ## Build the bundle
 
